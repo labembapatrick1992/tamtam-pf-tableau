@@ -1,0 +1,18 @@
+{
+  "_aide": "Modifier ici les dates de la campagne et les facteurs APC. Les cibles sont dans les fichiers cibles_*.csv.",
+  "debut": "2027-01-01",
+  "fin": "2027-12-31",
+  "serveur_kobo": "https://kf.kobotoolbox.org",
+  "kobo_uid": "",
+  "exclure_non_approuvees": true,
+  "facteurs_apc": {
+    "preserv": 0.008333333333,
+    "coc": 0.066666666667,
+    "pop": 0.083333333333,
+    "depo": 0.25,
+    "sayana": 0.25,
+    "jadelle": 3.8,
+    "implanon": 2.5,
+    "collier": 1.5
+  }
+}

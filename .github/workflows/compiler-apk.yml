@@ -26,13 +26,15 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      # Adresse de l'application web Apps Script (…/exec), rangée dans
-      # Settings > Secrets and variables > Actions > Variables > TTPF_DATA_URL.
-      # Sans cette variable, l'APK affiche la maquette (données fictives).
-      - name: Adresse des données (Google Sheet)
+      # Adresse du fichier chiffré publié par le robot « Données Kobo vers l'appli ».
+      # Par défaut : donnees/donnees.enc de ce dépôt (qui doit alors être public).
+      # Variable facultative TTPF_DATA_URL pour une autre adresse ; TTPF_DATA_URL = demo pour la maquette.
+      - name: Adresse des données
         env:
           URL_DONNEES: ${{ vars.TTPF_DATA_URL }}
         run: |
+          if [ -z "$URL_DONNEES" ]; then URL_DONNEES="https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/main/donnees/donnees.enc"; fi
+          if [ "$URL_DONNEES" = "demo" ]; then URL_DONNEES=""; fi
           printf 'window.TTPF_DATA_URL = "%s";\n' "$URL_DONNEES" > app/src/main/assets/config.js
           cat app/src/main/assets/config.js
 
