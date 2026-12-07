@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tam Tam PF Sensibilisation</title>
+<script src="config.js"></script>
+<meta name="claude:search" content="Tableau de bord mobile de suivi d'une campagne de sensibilisation à la planification familiale, avec filtres repliables, onglets en pastilles, cartes d'indicateurs avec jauge vers la cible et tableaux par organisation et province. Couleur prune, sarcelle et ocre sur fond clair, mode sombre automatique. Maquette avec données fictives.">
+<style>
+/* VOICE: sobre et opérationnel, comme l'appli PAAF Clubs Filles que l'équipe connaît déjà.
+   IDEA: le même tableau de bord de poche que PAAF, appliqué à la campagne Tam Tam PF.
+   PICTURE: cartes d'indicateurs avec jauge vers la cible, puis courbe cumulée réalisé vs cible.
+   COLOUR and TYPE: prune #6b2d5c, sarcelle #2f7f86, ocre #d08a2e (charte PAAF) ; police système.
+   LAYOUT: colonne de 1040px max, barre, filtres repliables, onglets en pastilles collants. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#f6f4f7,#16131a);--panel:light-dark(#fff,#211d26);--fg:light-dark(#1f1a24,#f1edf4);--muted:light-dark(#6b6372,#a59dad);
+  --line:light-dark(#e3dde8,#3a3341);--accent:light-dark(#6b2d5c,#d08ac0);--on-accent:light-dark(#fff,#16131a);
+  --c0:light-dark(#6b2d5c,#d08ac0);--c1:light-dark(#2f7f86,#5fc0c8);--c2:light-dark(#d08a2e,#f0b45e);
+  --barre:light-dark(#f0ecf3,#2d2833);--grille:light-dark(#e6e1ea,#2f2936);
+  --ok:light-dark(#2e7d4f,#6fd39a);--warn:light-dark(#a86a08,#f0b45e);--bad:light-dark(#b3261e,#ff8a80);
+  --ok-fond:light-dark(#e5f4e4,#1d3324);--warn-fond:light-dark(#fbf0dc,#3a2f19);--bad-fond:light-dark(#fbe7e5,#3d1f1d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+body{padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.wrap{max-width:1040px;margin:0 auto;padding:12px 14px 30px;display:flex;flex-direction:column;gap:14px}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.brand{font-weight:700;font-size:1.05rem;color:var(--accent);display:flex;align-items:center;gap:8px}
+.logo{width:30px;height:30px;border-radius:8px;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;font-size:.8rem;font-weight:800}
+button{font:inherit;border:1px solid var(--line);background:var(--panel);color:var(--fg);border-radius:8px;padding:7px 11px;cursor:pointer;min-height:40px}
+button:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+h1{font-size:clamp(1.3rem,3.4vw,1.7rem);margin:0 0 4px;font-weight:650;line-height:1.15;text-wrap:balance}
+h2{font-size:1rem;margin:2px 0 6px;font-weight:650}
+.lede{margin:0;max-width:70ch}.maj,.note{color:var(--muted);font-size:.8rem;margin:4px 0 0}
+.filtres,.panneau,.card{background:var(--panel);border:1px solid var(--line);border-radius:12px}
+.filtres{padding:8px 12px}.filtres summary{font-weight:600;font-size:.9rem;cursor:pointer;min-height:32px;display:flex;align-items:center}
+.grille{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:10px}
+.grille label{display:flex;flex-direction:column;gap:3px;font-size:.76rem;color:var(--muted)}
+select{font:inherit;font-size:16px;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg);width:100%;min-height:42px}
+.actifs{font-size:.8rem;color:var(--muted);margin:0}
+.onglets{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;position:sticky;top:0;background:var(--bg);z-index:3;padding:6px 0 4px}
+.onglets button{white-space:nowrap;border-radius:999px;font-size:.86rem;padding:7px 14px;flex:none}
+.onglets button[aria-selected=true]{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+[hidden]{display:none!important}
+section.onglet{display:flex;flex-direction:column;gap:12px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
+.card{padding:12px 13px;display:flex;flex-direction:column;gap:3px}
+.card .lab{font-size:.78rem;color:var(--muted);font-weight:600}
+.card .val{font-size:clamp(1.5rem,4vw,1.85rem);font-variant-numeric:tabular-nums;font-weight:600}
+.card .val small{font-size:.85rem;color:var(--muted);font-weight:400}
+.card .del,.card .cib{font-size:.76rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.good{color:var(--ok)}.badc{color:var(--bad)}
+.jauge{height:6px;background:var(--barre);border-radius:3px;overflow:hidden;margin-top:5px}
+.jauge i{display:block;height:100%;background:var(--accent);border-radius:3px}
+.panneau{padding:12px 13px}
+.deux{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:12px}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:.78rem;color:var(--muted);margin-bottom:6px}
+.sw{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:middle}
+.sw.tir{border-radius:0;height:2px;width:14px;background:repeating-linear-gradient(90deg,var(--muted) 0 4px,transparent 4px 7px)}
+.fig{position:relative;height:240px}.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.fig text{fill:var(--muted);font-size:11px;font-family:inherit}
+.tip{position:absolute;pointer-events:none;background:var(--panel);border:1px solid var(--line);box-shadow:0 4px 14px rgba(0,0,0,.18);border-radius:8px;padding:6px 9px;font-size:.76rem;white-space:nowrap;z-index:4;font-variant-numeric:tabular-nums}
+.rows{display:flex;flex-direction:column;gap:9px}
+.row{display:grid;grid-template-columns:minmax(0,9.5em) minmax(0,1fr) 5.2em;gap:8px;align-items:center;font-size:.82rem}
+.row .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .v{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.track{display:flex;flex-direction:column;gap:2px}
+.track b{display:block;height:9px;border-radius:0 4px 4px 0;background:var(--c0);min-width:2px}
+.track b.f1{background:var(--c1)}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.8rem;font-variant-numeric:tabular-nums}
+th{text-align:left;color:var(--muted);font-weight:600;padding:7px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:7px;border-bottom:1px solid var(--line);white-space:nowrap}
+.num{text-align:right}
+.pct{display:inline-block;min-width:4.2em;padding:2px 7px;border-radius:999px;font-weight:600;text-align:center}
+.pct.ok{background:var(--ok-fond);color:var(--ok)}.pct.warn{background:var(--warn-fond);color:var(--warn)}.pct.bad{background:var(--bad-fond);color:var(--bad)}
+.alerte{display:flex;gap:8px;align-items:flex-start;font-size:.84rem;padding:8px 10px;border-radius:8px;background:var(--warn-fond);margin-bottom:6px}
+.alerte b{color:var(--warn)}
+.demo{font-size:.76rem;color:var(--muted);border:1px dashed var(--line);border-radius:8px;padding:6px 10px;margin:0}
+.btns{display:flex;gap:6px}
+.screen{min-height:90vh;display:flex;align-items:center;justify-content:center;padding:20px}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px;width:min(100%,380px);display:flex;flex-direction:column;gap:10px;align-items:stretch;text-align:center}
+.box .brand{justify-content:center;font-size:1.2rem}.logo.grand{width:56px;height:56px;font-size:1.2rem;border-radius:14px;margin:0 auto}
+.box input[type=password]{font:inherit;font-size:16px;padding:11px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg)}
+.box label{display:flex;gap:6px;align-items:center;justify-content:center}
+button.primary{background:var(--accent);color:var(--on-accent);border-color:var(--accent);padding:11px;font-weight:600}
+.err{color:var(--bad);font-size:.84rem;min-height:1.2em}
+details.coller{font-size:.82rem;color:var(--muted)}
+@media(max-width:520px){.row{grid-template-columns:minmax(0,7em) minmax(0,1fr) 4.6em}}
+</style>
+</head>
+<body>
+<div id="ecran-mdp" class="screen" hidden>
+  <form class="box" id="form-mdp" autocomplete="off">
+    <span class="logo grand" aria-hidden="true">TT</span>
+    <div class="brand">Tam Tam PF · 360</div>
+    <p class="note">Tableau de bord de la campagne de sensibilisation. Entrez le mot de passe de l'équipe.</p>
+    <input type="password" id="mdp" placeholder="Mot de passe" required>
+    <label class="note"><input type="checkbox" id="retenir" checked> Se souvenir sur cet appareil</label>
+    <div class="err" id="mdp-err" role="alert"></div>
+    <button class="primary" type="submit">Ouvrir le tableau de bord</button>
+  </form>
+</div>
+
+<main class="wrap" id="tableau">
+  <div class="bar">
+    <span class="brand"><span class="logo" aria-hidden="true">TT</span>Tam Tam PF · 360</span>
+    <span class="btns"><button id="btn-actualiser" type="button" aria-label="Actualiser les données">↻ Actualiser</button><button id="btn-verrou" type="button" aria-label="Verrouiller">Verrouiller</button></span>
+  </div>
+  <header>
+    <h1>Suivi de la sensibilisation 360 et Tam Tam PF</h1>
+    <p class="lede" id="lede">Chargement des données…</p>
+    <p class="maj" id="maj"></p>
+  </header>
+  <p class="demo" id="demo">Maquette : 180 fiches fictives et cibles fictives, au même format que la Google Sheet remplie par la synchro Kobo.</p>
+
+  <details class="filtres" id="filtres">
+    <summary>Filtres</summary>
+    <div class="grille">
+      <label>Volet<select data-f="volet"></select></label>
+      <label>Organisation<select data-f="organisation"></select></label>
+      <label>Province<select data-f="province"></select></label>
+      <label>Ville<select data-f="ville"></select></label>
+      <label>Zone de santé<select data-f="zone_sante"></select></label>
+      <label>Canal<select data-f="canal"></select></label>
+      <label>Du mois<select id="m-de"></select></label>
+      <label>Au mois<select id="m-a"></select></label>
+    </div>
+    <p class="actifs" style="margin-top:8px"><button id="btn-reinit" type="button">Effacer les filtres</button></p>
+  </details>
+  <p class="actifs" id="actifs"></p>
+
+  <nav class="onglets" role="tablist" aria-label="Rubriques">
+    <button role="tab" data-o="vue" aria-selected="true">Vue d'ensemble</button>
+    <button role="tab" data-o="sens" aria-selected="false">Sensibilisation</button>
+    <button role="tab" data-o="methodes" aria-selected="false">Méthodes et APC</button>
+    <button role="tab" data-o="orgs" aria-selected="false">Organisations</button>
+    <button role="tab" data-o="provs" aria-selected="false">Provinces</button>
+    <button role="tab" data-o="qualite" aria-selected="false">Qualité des données</button>
+  </nav>
+
+  <section class="onglet" id="o-vue">
+    <div class="cards" id="kpis"></div>
+    <div class="panneau">
+      <h2>Personnes sensibilisées, cumul de la campagne</h2>
+      <div class="legend"><span><i class="sw" style="background:var(--c0)"></i>Réalisé cumulé</span><span><i class="sw tir"></i>Cible cumulée</span><span><i class="sw" style="background:var(--c1)"></i>Sensibilisés du mois</span></div>
+      <div class="fig" id="fig-cumul"><svg></svg></div>
+    </div>
+    <div class="panneau"><h2>Alertes</h2><div id="alertes-vue"></div></div>
+  </section>
+
+  <section class="onglet" id="o-sens" hidden>
+    <div class="deux">
+      <div class="panneau"><h2>Par tranche d'âge et sexe</h2>
+        <div class="legend"><span><i class="sw" style="background:var(--c0)"></i>Féminin</span><span><i class="sw" style="background:var(--c1)"></i>Masculin</span></div>
+        <div class="rows" id="age-sexe"></div></div>
+      <div class="panneau"><h2>Thèmes abordés</h2><div class="rows" id="themes"></div></div>
+    </div>
+    <div class="panneau"><h2>Par canal de sensibilisation</h2><div class="rows" id="canaux"></div></div>
+  </section>
+
+  <section class="onglet" id="o-methodes" hidden>
+    <div class="deux">
+      <div class="panneau"><h2>Personnes ayant reçu chaque méthode</h2><div class="rows" id="offres"></div></div>
+      <div class="panneau"><h2>Couples-années de protection (APC) par méthode</h2><div class="rows" id="apc"></div>
+        <p class="note">Facteurs : Jadelle 3,8 ; Implanon 2,5 ; Depo et Sayana 1/4 ; COC 1/15 ; POP 1/12 ; préservatifs 1/120 ; collier 1,5.</p></div>
+    </div>
+  </section>
+
+  <section class="onglet" id="o-orgs" hidden>
+    <div class="panneau"><h2>Taux de réalisation par organisation</h2><p class="note">Cible au prorata de la période filtrée.</p>
+      <div class="scroll"><table id="t-orgs"></table></div></div>
+  </section>
+
+  <section class="onglet" id="o-provs" hidden>
+    <div class="panneau"><h2>Taux de réalisation par province</h2><p class="note">Cible au prorata de la période filtrée.</p>
+      <div class="scroll"><table id="t-provs"></table></div></div>
+  </section>
+
+  <section class="onglet" id="o-qualite" hidden>
+    <div class="cards" id="kpis-q"></div>
+    <div class="panneau"><h2>Fiches avec incohérences</h2><div class="scroll"><table id="t-alertes"></table></div></div>
+  </section>
+
+  <details class="coller"><summary>Source des données</summary>
+    <p>Les données viennent de la Google Sheet synchronisée avec Kobo toutes les heures (onglets Donnees, Cibles_organisation et Cibles_province), publiée par le script en application web protégée par le mot de passe de l'équipe. Sans adresse dans config.js, la page affiche la maquette avec des données fictives.</p></details>
+</main>
+
+<script>
+{
+const MOIS=["Janv.","Févr.","Mars","Avr.","Mai","Juin","Juil.","Août","Sept.","Oct.","Nov.","Déc."];
+let PER=[], DEBUT=null, FIN=null, JOURS=1, MODE="DÉMO";
+const ORGS_DEMO=["CEICA Boma","Centre des jeunes de Matadi","Conseil provincial de la jeunesse du Maniema","Fondation Thalia Malko (FOTHAM)","Elikia na biso","Centre des jeunes Coulibaly Sidiki","BENGI NSANGAZI","ONG Les Ailes du Cœur","JEUVIS ASBL","RADC","CAERDI RDC","COSUS-AID","IJEFA","IYAFP-RDC"];
+const PROVS_DEMO=["Haut-Katanga","Kasaï-Central","Kinshasa","Kongo-Central","Maniema"];
+// Cibles fictives (même règle que le mode démo du script) : [sensibilisés, ≥1 méthode, orientés SSAAJ, APC]
+const cib=(b,i)=>[b+200*i,Math.round(b/4),Math.round(b/5),Math.round(b/6)];
+let CIB_ORG={}, CIB_PROV={};
+const IND=[["sens_tot_total","Personnes sensibilisées"],["offre_tot_total","Ont reçu au moins une méthode"],["orient_nb_total","Orientés vers les SSAAJ"],["apc_total","APC total"]];
+const THEMES=[["sens_esc","ESC et SSR"],["sens_pf","PF et méthodes modernes"],["sens_ist","IST"],["sens_vih","VIH"],["sens_acces","Accès aux services"],["sens_consent","Consentement libre"],["sens_peas","PEAS, violences"],["sens_plainte","Canaux de plainte"]];
+const OFFRES=[["offre_preserv","Préservatifs"],["offre_implant","Implant"],["offre_coc","COC"],["offre_pop","POP"],["offre_depo","Depo-Provera"],["offre_sayana","Sayana Press"],["offre_jadelle","Jadelle"],["offre_collier","Collier du cycle"]];
+const APC=[["apc_preserv","Préservatifs"],["apc_coc","COC"],["apc_pop","POP"],["apc_depo","Depo-Provera"],["apc_sayana","Sayana Press"],["apc_jadelle","Jadelle"],["apc_implanon","Implanon"],["apc_collier","Collier du cycle"]];
+const AGES=[["1014","10-14 ans"],["1519","15-19 ans"],["2024","20-24 ans"]];
+const FILTRES=["volet","organisation","province","ville","zone_sante","canal"];
+
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const nf=new Intl.NumberFormat("fr-FR",{maximumFractionDigits:0});
+const n=x=>nf.format(x||0);
+const somme=(L,k)=>L.reduce((a,r)=>a+(+r[k]||0),0);
+let FICHES=[], etat={o:"vue",f:{},de:0,a:11};
+try{etat=Object.assign(etat,JSON.parse(localStorage.getItem("ttpf-etat")||"{}"))}catch(e){}
+const garder=()=>{try{localStorage.setItem("ttpf-etat",JSON.stringify(etat))}catch(e){}};
+
+const URL_DONNEES=(window.TTPF_DATA_URL||"").trim();
+const CLE_MDP="ttpf-mdp", CLE_CACHE="ttpf-cache";
+const lire=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const ecrire=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}};
+function ecran(id){["#ecran-mdp","#tableau"].forEach(x=>$(x).hidden=x!==id)}
+
+function preparer(d,source){
+  MODE=d.mode||"DÉMO";
+  const jour=x=>{const m=String(x||"").match(/^(\d{4})-(\d{2})-(\d{2})/);return m?new Date(+m[1],m[2]-1,+m[3]):null};
+  FICHES=d.lignes.map(l=>Object.fromEntries(d.entetes.map((h,i)=>[h,l[i]]))).filter(f=>f.statut_validation!=="Non approuvée");
+  DEBUT=jour(d.debut); FIN=jour(d.fin);
+  const dates=FICHES.map(f=>jour(f.date_activite)).filter(Boolean);
+  if(!DEBUT)DEBUT=new Date(Math.min(...dates)); if(!FIN)FIN=new Date(Math.max(...dates));
+  JOURS=Math.round((FIN-DEBUT)/864e5)+1;
+  PER=[];for(let y=DEBUT.getFullYear(),m=DEBUT.getMonth();y<FIN.getFullYear()||(y===FIN.getFullYear()&&m<=FIN.getMonth());m===11?(y++,m=0):m++)
+    PER.push({y,m,court:MOIS[m],lab:MOIS[m]+" "+y});
+  FICHES.forEach(f=>{const d=jour(f.date_activite);f.mois=d?PER.findIndex(p=>p.y===d.getFullYear()&&p.m===d.getMonth()):-1});
+  const versObj=L=>Object.fromEntries((L||[]).map(r=>[r[0],r.slice(1,5).map(x=>typeof x==="number"?x:0)]));
+  CIB_ORG=versObj(d.cibles_organisation); CIB_PROV=versObj(d.cibles_province);
+  if(etat.de>=PER.length||etat.a>=PER.length||etat.a===etat.dernierA){etat.de=Math.min(etat.de,PER.length-1);etat.a=PER.length-1}
+  etat.dernierA=PER.length-1;
+  $("#demo").hidden=MODE!=="DÉMO";
+  const maj=d.maj?new Date(d.maj):null;
+  $("#maj").textContent=(maj?"Données Kobo du "+maj.toLocaleString("fr-FR",{dateStyle:"long",timeStyle:"short"}):"Données chargées le "+new Date().toLocaleString("fr-FR",{dateStyle:"long",timeStyle:"short"}))+(source==="cache"?" (hors connexion : dernière copie enregistrée)":"");
+  ecran("#tableau");remplirFiltres();rendre();
+}
+
+function charger(mdp){
+  if(!URL_DONNEES){ // maquette : fiches fictives et cibles fictives
+    fetch("donnees.json").then(r=>r.json()).then(d=>{
+      d.mode="DÉMO";d.debut="2027-01-01";d.fin="2027-12-31";
+      d.cibles_organisation=ORGS_DEMO.map((o,i)=>[o].concat(cib(3000,i)));d.cibles_province=PROVS_DEMO.map((p,i)=>[p].concat(cib(9000,i)));
+      preparer(d,"demo")}).catch(()=>{ecran("#tableau");$("#lede").textContent="Impossible de charger les données de démonstration."});
+    return;
+  }
+  mdp=mdp||sessionMdp||lire(CLE_MDP);
+  if(!mdp){ecran("#ecran-mdp");return}
+  $("#lede").textContent="Chargement des données…";
+  fetch(URL_DONNEES+(URL_DONNEES.includes("?")?"&":"?")+"cle="+encodeURIComponent(mdp)).then(r=>r.json()).then(d=>{
+    if(d.erreur==="mot_de_passe"){ecrire(CLE_MDP,null);sessionMdp=null;ecran("#ecran-mdp");$("#mdp-err").textContent="Mot de passe incorrect.";return}
+    sessionMdp=mdp; if($("#retenir").checked)ecrire(CLE_MDP,mdp);
+    ecrire(CLE_CACHE,JSON.stringify(d)); preparer(d,"reseau");
+  }).catch(()=>{
+    const c=lire(CLE_CACHE);
+    if(c&&(sessionMdp||lire(CLE_MDP))){try{preparer(JSON.parse(c),"cache");return}catch(e){}}
+    ecran("#ecran-mdp");$("#mdp-err").textContent="Pas de connexion. Réessayez quand le téléphone est en ligne.";
+  });
+}
+let sessionMdp=null;
+
+function selection(sauf){
+  return FICHES.filter(f=>f.mois>=etat.de&&f.mois<=etat.a&&FILTRES.every(k=>k===sauf||!etat.f[k]||f[k]===etat.f[k]));
+}
+function remplirFiltres(){
+  document.querySelectorAll("[data-f]").forEach(s=>{
+    const k=s.dataset.f, v=[...new Set(selection(k).map(f=>f[k]).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"fr"));
+    if(etat.f[k]&&!v.includes(etat.f[k]))v.unshift(etat.f[k]);
+    s.innerHTML='<option value="">Tous</option>'+v.map(x=>`<option${x===etat.f[k]?" selected":""}>${esc(x)}</option>`).join("");
+  });
+  ["#m-de","#m-a"].forEach((id,j)=>{$(id).innerHTML=PER.map((m,i)=>`<option value="${i}"${i===(j?etat.a:etat.de)?" selected":""}>${esc(m.lab)}</option>`).join("")});
+}
+function prorata(){const a=PER[etat.de],b=PER[etat.a];if(!a||!b)return 0;const d=new Date(Math.max(new Date(a.y,a.m,1),DEBUT)),f=new Date(Math.min(new Date(b.y,b.m+1,0),FIN));return (Math.round((f-d)/864e5)+1)/JOURS}
+function cibleTotale(){
+  const p=prorata(), o=etat.f.organisation, pr=etat.f.province;
+  if(o) return CIB_ORG[o]?.map(c=>c*p);
+  if(pr) return CIB_PROV[pr]?.map(c=>c*p);
+  // Cible globale : somme des provinces (ou des organisations) seulement si chacune a sa cible, sinon le taux serait faussé
+  const tot=(CIB,k,i)=>{const cles=[...new Set(FICHES.map(f=>f[k]))];return cles.length&&cles.every(c=>CIB[c]&&CIB[c][i]>0)?cles.reduce((a,c)=>a+CIB[c][i],0)*p:0};
+  return [0,1,2,3].map(i=>tot(CIB_PROV,"province",i)||tot(CIB_ORG,"organisation",i));
+}
+const classe=t=>t>=.9?"ok":t>=.6?"warn":"bad";
+const pastille=t=>t==null?'<span class="note">sans cible</span>':`<span class="pct ${classe(t)}">${Math.round(t*100)} %</span>`;
+
+function barres(el,items,max,fmt){
+  max=max||Math.max(1,...items.map(x=>x[1]));
+  $(el).innerHTML=items.map(([nm,v])=>`<div class="row" title="${esc(nm)} : ${esc(fmt(v))}"><span class="nm">${esc(nm)}</span><span class="track"><b style="width:${v/max*100}%"></b></span><span class="v">${esc(fmt(v))}</span></div>`).join("")||'<p class="note">Aucune fiche pour ces filtres.</p>';
+}
+
+function rendre(){
+  const S=selection(), C=cibleTotale();
+  const actifs=FILTRES.filter(k=>etat.f[k]).map(k=>etat.f[k]);
+  const per=etat.de===0&&etat.a===PER.length-1?"toute la campagne ("+PER[0].lab+" à "+PER[PER.length-1].lab+")":PER[etat.de].lab+" à "+PER[etat.a].lab;
+  $("#actifs").textContent=(actifs.length?"Filtres : "+actifs.join(" · ")+" · ":"")+"Période : "+per;
+  const tot=somme(S,"sens_tot_total"), t=C&&C[0]?tot/C[0]:null;
+  $("#lede").textContent=S.length?`${n(tot)} jeunes sensibilisés sur ${S.length} fiches${t!=null?", soit "+Math.round(t*100)+" % de la cible de la période":""}.`:"Aucune fiche pour ces filtres.";
+
+  // Cartes d'indicateurs
+  const dernier=Math.max(...S.map(f=>f.mois),-1);
+  $("#kpis").innerHTML=IND.map(([k,lab],i)=>{
+    const v=somme(S,k), c=C?C[i]:0, tx=c?v/c:null;
+    const m1=somme(S.filter(f=>f.mois===dernier),k), m0=somme(S.filter(f=>f.mois===dernier-1),k);
+    const del=dernier>etat.de&&m0?(m1-m0)/m0:null;
+    return `<div class="card"><span class="lab">${lab}</span><span class="val">${n(v)}${tx!=null?` <small>/ ${n(c)}</small>`:""}</span>
+      ${tx!=null?`<div class="jauge" role="img" aria-label="${Math.round(tx*100)} % de la cible"><i style="width:${Math.min(tx,1)*100}%"></i></div><span class="cib">${Math.round(tx*100)} % de la cible</span>`:'<span class="cib">Pas de cible pour ce filtre</span>'}
+      <span class="del ${del==null?"":del>=0?"good":"badc"}">${del==null?"&nbsp;":(del>=0?"▲ +":"▼ ")+Math.round(del*100)+" % en "+PER[dernier].court+" vs "+PER[dernier-1].court}</span></div>`}).join("")
+    +`<div class="card"><span class="lab">Fiches reçues</span><span class="val">${n(S.length)}</span><span class="cib">${new Set(S.map(f=>f.organisation)).size} organisations · ${new Set(S.map(f=>f.zone_sante)).size} zones de santé</span></div>`;
+
+  dessinerCumul(S,C);
+  alertes(S,"#alertes-vue",true);
+
+  // Sensibilisation
+  const as=[];AGES.forEach(([a,lab])=>as.push([lab,somme(S,"sens_tot_f"+a),somme(S,"sens_tot_m"+a)]));
+  const mx=Math.max(1,...as.flatMap(x=>[x[1],x[2]]));
+  $("#age-sexe").innerHTML=as.map(([lab,f,m])=>`<div class="row" title="${lab} : ${n(f)} filles, ${n(m)} garçons"><span class="nm">${lab}</span><span class="track"><b style="width:${f/mx*100}%"></b><b class="f1" style="width:${m/mx*100}%"></b></span><span class="v">${n(f)}<br>${n(m)}</span></div>`).join("");
+  barres("#themes",THEMES.map(([k,l])=>[l,somme(S,k+"_total")]),tot,v=>tot?Math.round(v/tot*100)+" %":"0 %");
+  const can={};S.forEach(f=>can[f.canal]=(can[f.canal]||0)+(+f.sens_tot_total||0));
+  barres("#canaux",Object.entries(can).sort((a,b)=>b[1]-a[1]),0,n);
+
+  // Méthodes
+  barres("#offres",OFFRES.map(([k,l])=>[l,somme(S,k+"_total")]).sort((a,b)=>b[1]-a[1]),0,n);
+  barres("#apc",APC.map(([k,l])=>[l,somme(S,k)]).sort((a,b)=>b[1]-a[1]),0,v=>v.toLocaleString("fr-FR",{maximumFractionDigits:1}));
+
+  // Organisations et provinces
+  tableTaux("#t-orgs","Organisation","organisation",CIB_ORG,S);
+  tableTaux("#t-provs","Province","province",CIB_PROV,S);
+
+  // Qualité
+  const nv=S.filter(f=>f.statut_validation!=="Approuvée").length, part=S.filter(f=>f.apc_statut==="Partiel").length, al=S.filter(f=>f.nb_alertes>0).length;
+  $("#kpis-q").innerHTML=[["Fiches non vérifiées dans Kobo",nv],["Fiches avec APC partiel",part],["Fiches avec incohérence",al]].map(([l,v])=>`<div class="card"><span class="lab">${l}</span><span class="val">${n(v)} <small>/ ${n(S.length)}</small></span></div>`).join("");
+  alertes(S,"#t-alertes",false);
+}
+
+function tableTaux(el,titre,k,CIB,S){
+  const p=prorata(), cles=[...new Set(Object.keys(CIB).concat(S.map(f=>f[k])))].filter(x=>!etat.f[k]||x===etat.f[k]);
+  const lignes=cles.map(c=>{const L=S.filter(f=>f[k]===c);return [c,IND.map(([i],j)=>{const v=somme(L,i),ci=CIB[c]?CIB[c][j]*p:0;return [v,ci?v/ci:null]})]}).filter(l=>l[1].some(x=>x[0]>0)||!FILTRES.some(f=>f!==k&&etat.f[f]));
+  lignes.sort((a,b)=>(b[1][0][1]??-1)-(a[1][0][1]??-1));
+  $(el).innerHTML=`<thead><tr><th>${titre}</th>${IND.map(x=>`<th class="num">${x[1]}</th><th>Taux</th>`).join("")}</tr></thead><tbody>`+
+    lignes.map(([c,v])=>`<tr><td>${esc(c)}</td>${v.map(([x,t])=>`<td class="num">${n(x)}</td><td>${pastille(t)}</td>`).join("")}</tr>`).join("")+"</tbody>";
+}
+
+function alertes(S,el,court){
+  const L=S.filter(f=>f.nb_alertes>0);
+  if(court){
+    const retard=etat.f.organisation||etat.f.province?[]:Object.keys(CIB_ORG).filter(o=>CIB_ORG[o][0]).map(o=>{const c=CIB_ORG[o][0]*prorata(),v=somme(S.filter(f=>f.organisation===o),"sens_tot_total");return [o,c?v/c:1]}).filter(x=>x[1]<.6);
+    $(el).innerHTML=(retard.length?`<div class="alerte"><b>⚠</b><span>${retard.length} organisation(s) sous 60 % de leur cible de sensibilisation : ${retard.map(x=>esc(x[0])+" ("+Math.round(x[1]*100)+" %)").join(", ")}.</span></div>`:"")
+      +(L.length?`<div class="alerte"><b>⚠</b><span>${L.length} fiche(s) avec une incohérence (par exemple plus d'orientés que de sensibilisés). Voir l'onglet Qualité des données.</span></div>`:"")
+      ||'<p class="note">Aucune alerte pour ces filtres.</p>';
+    return;
+  }
+  $(el).innerHTML=L.length?`<thead><tr><th>Fiche</th><th>Date</th><th>Organisation</th><th>Zone de santé</th><th>Incohérence</th></tr></thead><tbody>${L.map(f=>`<tr><td>${esc(f.id_soumission)}</td><td>${esc(f.date_activite)}</td><td>${esc(f.organisation)}</td><td>${esc(f.zone_sante)}</td><td>${esc(f.alertes)}</td></tr>`).join("")}</tbody>`:'<tbody><tr><td>Aucune incohérence détectée dans les fiches filtrées.</td></tr></tbody>';
+}
+
+let cumulData=null;
+function dessinerCumul(S,C){cumulData={S,C};tracer()}
+const fig=$("#fig-cumul"), svg=fig.querySelector("svg");
+function tracer(){
+  if(!cumulData)return;
+  const {S,C}=cumulData, W=fig.clientWidth, H=fig.clientHeight, m={l:44,r:10,t:10,b:24}, w=W-m.l-m.r, h=H-m.t-m.b;
+  const mois=[];for(let i=etat.de;i<=etat.a;i++)mois.push(i);
+  const parMois=mois.map(i=>somme(S.filter(f=>f.mois===i),"sens_tot_total"));
+  let c=0;const cum=parMois.map(v=>c+=v);
+  const cMois=C&&C[0]?C[0]/mois.length:0, cib=mois.map((_,i)=>cMois*(i+1)); // cible répartie à parts égales par mois
+  const max=Math.max(1,...cum,...cib)*1.08, x=i=>m.l+(i+.5)*w/mois.length, y=v=>m.t+h-v/max*h, bw=Math.max(4,Math.min(26,w/mois.length*.5));
+  const ticks=[0,.25,.5,.75,1].map(t=>t*max);
+  const court=W<520;
+  svg.innerHTML=ticks.map(t=>`<line x1="${m.l}" x2="${W-m.r}" y1="${y(t)}" y2="${y(t)}" stroke="var(--grille)"/><text x="${m.l-6}" y="${y(t)+4}" text-anchor="end">${t>=1000?Math.round(t/1000)+" k":Math.round(t)}</text>`).join("")
+    +parMois.map((v,i)=>`<rect x="${x(i)-bw/2}" y="${y(v)}" width="${bw}" height="${Math.max(0,y(0)-y(v))}" rx="3" fill="var(--c1)" opacity=".85"/>`).join("")
+    +(cMois?`<polyline points="${cib.map((v,i)=>x(i)+","+y(v)).join(" ")}" fill="none" stroke="var(--muted)" stroke-width="2" stroke-dasharray="5 4"/>`:"")
+    +`<polyline points="${cum.map((v,i)=>x(i)+","+y(v)).join(" ")}" fill="none" stroke="var(--c0)" stroke-width="2.5" stroke-linejoin="round"/>`
+    +cum.map((v,i)=>`<circle cx="${x(i)}" cy="${y(v)}" r="4" fill="var(--c0)" stroke="var(--panel)" stroke-width="2"/>`).join("")
+    +mois.map((mm,i)=>(!court||i%2===0)?`<text x="${x(i)}" y="${H-6}" text-anchor="middle">${esc(court?PER[mm].court.slice(0,4):PER[mm].court)}</text>`:"").join("")
+    +`<line id="xh" y1="${m.t}" y2="${m.t+h}" stroke="var(--muted)" opacity="0"/><rect x="${m.l}" y="${m.t}" width="${w}" height="${h}" fill="transparent" id="zone"/>`;
+  let tip=fig.querySelector(".tip");if(!tip){tip=document.createElement("div");tip.className="tip";tip.hidden=true;fig.appendChild(tip)}
+  const zone=svg.querySelector("#zone"), xh=svg.querySelector("#xh");
+  const bouge=e=>{const r=svg.getBoundingClientRect(),px=(e.touches?e.touches[0].clientX:e.clientX)-r.left,i=Math.max(0,Math.min(mois.length-1,Math.floor((px-m.l)/w*mois.length)));
+    xh.setAttribute("x1",x(i));xh.setAttribute("x2",x(i));xh.setAttribute("opacity",".5");
+    tip.hidden=false;tip.innerHTML=`<b>${esc(PER[mois[i]].lab)}</b><br>Du mois : ${n(parMois[i])}<br>Cumul : ${n(cum[i])}${cMois?`<br>Cible cumulée : ${n(cib[i])}`:""}`;
+    tip.style.left=Math.min(x(i)+10,W-tip.offsetWidth)+"px";tip.style.top="4px"};
+  zone.addEventListener("mousemove",bouge);zone.addEventListener("touchstart",bouge,{passive:true});
+  zone.addEventListener("mouseleave",()=>{tip.hidden=true;xh.setAttribute("opacity","0")});
+}
+const ro=new ResizeObserver(tracer);ro.observe(fig);
+
+function onglet(o){
+  etat.o=o;garder();
+  document.querySelectorAll("[data-o]").forEach(b=>b.setAttribute("aria-selected",b.dataset.o===o));
+  document.querySelectorAll("section.onglet").forEach(s=>s.hidden=s.id!=="o-"+o);
+  if(o==="vue")tracer();
+}
+document.querySelectorAll("[data-o]").forEach(b=>b.addEventListener("click",()=>onglet(b.dataset.o)));
+document.querySelector(".grille").addEventListener("change",e=>{
+  const s=e.target;
+  if(s.dataset.f)etat.f[s.dataset.f]=s.value;
+  if(s.id==="m-de")etat.de=+s.value; if(s.id==="m-a")etat.a=+s.value;
+  if(etat.a<etat.de)[etat.de,etat.a]=[etat.a,etat.de];
+  garder();remplirFiltres();rendre();
+});
+$("#btn-reinit").addEventListener("click",()=>{etat.f={};etat.de=0;etat.a=PER.length-1;garder();remplirFiltres();rendre()});
+$("#btn-actualiser").addEventListener("click",()=>charger());
+$("#btn-verrou").addEventListener("click",()=>{ecrire(CLE_MDP,null);ecrire(CLE_CACHE,null);sessionMdp=null;$("#mdp").value="";ecran("#ecran-mdp")});
+$("#form-mdp").addEventListener("submit",e=>{e.preventDefault();$("#mdp-err").textContent="";charger($("#mdp").value.trim())});
+$("#btn-verrou").hidden=!URL_DONNEES;
+const h=location.hash.slice(1);onglet(document.querySelector(`[data-o="${CSS.escape(h)}"]`)?h:(etat.o||"vue"));
+charger();
+}
+</script>
+</body>
+</html>
