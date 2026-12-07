@@ -69,6 +69,7 @@ section.onglet{display:flex;flex-direction:column;gap:12px}
 .track b{display:block;height:9px;border-radius:0 4px 4px 0;background:var(--c0);min-width:2px}
 .track b.f1{background:var(--c1)}
 .scroll{overflow-x:auto}
+.radio .scroll{max-height:320px;overflow-y:auto}
 table{width:100%;border-collapse:collapse;font-size:.8rem;font-variant-numeric:tabular-nums}
 th{text-align:left;color:var(--muted);font-weight:600;padding:7px;border-bottom:1px solid var(--line);white-space:nowrap}
 td{padding:7px;border-bottom:1px solid var(--line);white-space:nowrap}
@@ -175,6 +176,10 @@ details.coller{font-size:.82rem;color:var(--muted)}
     </div>
     <div class="panneau"><h2>Participations par canal</h2><div class="rows" id="canaux"></div>
       <p class="note">Les participations ne sont pas des personnes uniques : une même personne peut assister à plusieurs activités.</p></div>
+    <div class="panneau radio"><h2>Audience radio estimée, à part des participations</h2>
+      <p id="radio-resume"></p>
+      <div class="scroll"><table id="t-radio"></table></div>
+      <p class="note">Estimations déclarées par émission, tous âges confondus. Elles ne sont pas additionnées entre elles (les auditoires se chevauchent) ni aux participations directes.</p></div>
   </section>
 
   <section class="onglet" id="o-methodes" hidden>
@@ -346,6 +351,7 @@ const REF=[
   ["Bénéficiaires PF","Personnes ayant reçu au moins une méthode contraceptive pendant l'activité","Somme des cases âge × sexe « Total ayant reçu au moins une méthode »","Âge, sexe, méthode"],
   ["Orientations SSAAJ","Jeunes orientés vers un service de santé adapté aux adolescents et jeunes ; ce ne sont pas des consultations effectives","Somme des cases âge × sexe « Personnes orientées SSAAJ »","Âge, sexe"],
   ["APC (couples-années de protection)","Protection contraceptive fournie, convertie en années","Quantité × facteur : préservatifs 1/120, COC 1/15, POP 1/12, Depo et Sayana 1/4, Jadelle 3,8, Implanon 2,5, collier 1,5","Méthode ; fiches complètes et partielles"],
+  ["Audience radio estimée","Auditeurs estimés par émission radio, tous âges ; présentée à part","Valeur déclarée par fiche (formulaire v7, si canal = radio et estimation = oui) ; jamais additionnée","Organisation, province, date"],
   ["Zones de santé couvertes","Couples province / zone de santé distincts ayant au moins une activité","Nombre de couples distincts","Province"],
   ["Taux de réalisation","Réalisé rapporté à la cible de la période filtrée","Réalisé ÷ (cible de la campagne × jours de la période ÷ jours de la campagne)","Organisation, province"]];
 
@@ -363,7 +369,7 @@ function rendre(){
   const demo=MODE==="DÉMO";
   $("#statut").className="statut"+(demo?" demo":"");
   $("#statut").innerHTML=`<b>${demo?"DONNÉES FICTIVES, DÉMONSTRATION":"SOURCE : KOBO, VIA LA GOOGLE SHEET"}</b>${n(TOUTES.length)} fiches chargées · ${etat.appr?"fiches approuvées uniquement":"PROVISOIRE : inclut les fiches en attente ou non vérifiées"}`;
-  $("#pied").textContent="Tam Tam PF / 360° · version 1.1"+(demo?" · Les chiffres de démonstration ne sont pas des résultats officiels.":"");
+  $("#pied").textContent="Tam Tam PF / 360° · version 1.2"+(demo?" · Les chiffres de démonstration ne sont pas des résultats officiels.":"");
 
   // Cartes d'indicateurs avec cible
   const LAB=["Participations directes","Bénéficiaires PF (au moins une méthode)","Orientations SSAAJ","APC total"];
@@ -394,6 +400,13 @@ function rendre(){
   barres("#themes",THEMES.map(([k,l])=>[l,somme(S,k+"_total")]),tot,v=>tot?Math.round(v/tot*100)+" %":"0 %");
   const can={};S.forEach(f=>can[f.canal||"Non précisé"]=(can[f.canal||"Non précisé"]||0)+(+f.sens_tot_total||0));
   barres("#canaux",Object.entries(can).sort((a,b)=>b[1]-a[1]),0,n);
+
+  // Audience radio : jamais additionnée
+  const R=S.filter(f=>String(f.canal||"").toLowerCase()==="radio");
+  const RE=R.filter(f=>f.radio_estimee==="Oui"&&f.radio_audience!==""&&f.radio_audience!=null);
+  const aud=RE.map(f=>+f.radio_audience).sort((a,b)=>a-b);
+  $("#radio-resume").textContent=R.length?`${R.length} émission(s) radio, dont ${RE.length} avec une audience estimée documentée`+(aud.length?` : de ${n(aud[0])} à ${n(aud[aud.length-1])} auditeurs par émission (médiane ${n(aud[Math.floor((aud.length-1)/2)])}).`:"."):"Aucune activité radio pour ces filtres.";
+  $("#t-radio").innerHTML=RE.length?`<thead><tr><th>Date</th><th>Organisation</th><th>Province</th><th class="num">Audience estimée</th></tr></thead><tbody>${RE.sort((a,b)=>String(a.date_activite).localeCompare(b.date_activite)).map(f=>`<tr><td>${esc(f.date_activite)}</td><td>${esc(f.organisation)}</td><td>${esc(f.province)}</td><td class="num">${n(f.radio_audience)}</td></tr>`).join("")}</tbody>`:"";
 
   // Contraception et APC
   const comp=S.filter(f=>f.apc_statut==="Complet"), part=S.filter(f=>f.apc_statut==="Partiel");

@@ -3,6 +3,7 @@
 Appli Android (WebView) et page web, sur le modèle de l'appli PAAF Clubs Filles.
 
 - `app/src/main/assets/index.html` : le tableau de bord (onglets, filtres, jauges vers les cibles).
+- Audience radio (formulaire v7 : radio_estimee, radio_audience) : affichée à part, jamais additionnée aux participations.
 - Données : la Google Sheet synchronisée avec Kobo, publiée par le script Apps Script (`doGet`) en application web protégée par le mot de passe de l'équipe.
 - `config.js` : adresse de l'application web. Vide = maquette avec 180 fiches fictives (`donnees.json`).
 - L'APK est compilé par GitHub Actions à chaque modification (onglet Actions, puis Releases).
