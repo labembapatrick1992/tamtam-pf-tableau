@@ -43,6 +43,7 @@ jobs:
         run: python outils/kobo_vers_appli.py
       - name: Déposer le fichier chiffré
         run: |
+          [ -d donnees ] || { echo "Aucun fichier de données produit."; exit 0; }
           git add donnees/
           if git diff --cached --quiet; then echo "Rien de nouveau."; exit 0; fi
           git -c user.name="robot-donnees" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
