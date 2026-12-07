@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Tam Tam PF Sensibilisation</title>
 <script src="config.js"></script>
-<meta name="claude:search" content="Tableau de bord mobile de suivi d'une campagne de sensibilisation à la planification familiale, avec filtres repliables, onglets en pastilles, cartes d'indicateurs avec jauge vers la cible et tableaux par organisation et province. Couleur prune, sarcelle et ocre sur fond clair, mode sombre automatique. Maquette avec données fictives.">
+<meta name="claude:search" content="Tableau de bord mobile de suivi d'une campagne de sensibilisation à la planification familiale : synthèse avec jauges vers la cible, sensibilisation par âge et sexe, contraception et APC, orientations et couverture, contrôle qualité des fiches et référentiel des indicateurs. Couleur prune, sarcelle et ocre sur fond clair, mode sombre automatique. Maquette avec données fictives.">
 <style>
 /* VOICE: sobre et opérationnel, comme l'appli PAAF Clubs Filles que l'équipe connaît déjà.
    IDEA: le même tableau de bord de poche que PAAF, appliqué à la campagne Tam Tam PF.
@@ -44,6 +44,7 @@ select{font:inherit;font-size:16px;padding:8px;border-radius:8px;border:1px soli
 [hidden]{display:none!important}
 section.onglet{display:flex;flex-direction:column;gap:12px}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
+#kpis{grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr))}
 .card{padding:12px 13px;display:flex;flex-direction:column;gap:3px}
 .card .lab{font-size:.78rem;color:var(--muted);font-weight:600}
 .card .val{font-size:clamp(1.5rem,4vw,1.85rem);font-variant-numeric:tabular-nums;font-weight:600}
@@ -72,6 +73,7 @@ table{width:100%;border-collapse:collapse;font-size:.8rem;font-variant-numeric:t
 th{text-align:left;color:var(--muted);font-weight:600;padding:7px;border-bottom:1px solid var(--line);white-space:nowrap}
 td{padding:7px;border-bottom:1px solid var(--line);white-space:nowrap}
 .num{text-align:right}
+td.txt{white-space:normal;min-width:14em}
 .pct{display:inline-block;min-width:4.2em;padding:2px 7px;border-radius:999px;font-weight:600;text-align:center}
 .pct.ok{background:var(--ok-fond);color:var(--ok)}.pct.warn{background:var(--warn-fond);color:var(--warn)}.pct.bad{background:var(--bad-fond);color:var(--bad)}
 .alerte{display:flex;gap:8px;align-items:flex-start;font-size:.84rem;padding:8px 10px;border-radius:8px;background:var(--warn-fond);margin-bottom:6px}
@@ -85,7 +87,14 @@ td{padding:7px;border-bottom:1px solid var(--line);white-space:nowrap}
 .box label{display:flex;gap:6px;align-items:center;justify-content:center}
 button.primary{background:var(--accent);color:var(--on-accent);border-color:var(--accent);padding:11px;font-weight:600}
 .err{color:var(--bad);font-size:.84rem;min-height:1.2em}
+.statut{border-radius:10px;padding:10px 14px;font-size:.84rem;background:var(--ok-fond);color:var(--fg)}
+.statut.demo{background:var(--warn-fond)}.statut b{display:block;font-size:.78rem;letter-spacing:.01em}
+.coche{display:flex!important;flex-direction:row!important;align-items:center;gap:8px;font-size:.84rem!important;color:var(--fg)!important;margin-top:10px;min-height:36px}
+.coche input{width:20px;height:20px;accent-color:var(--accent)}
+.complet{font-size:.8rem;color:var(--muted);margin:0;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+.regles{margin:0;padding-left:18px;font-size:.86rem;line-height:1.55}.pied{font-size:.76rem;color:var(--muted);margin:6px 0 0}
 details.coller{font-size:.82rem;color:var(--muted)}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:9em;text-align:start;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:8.5em;margin-inline-start:-9em;color:var(--muted)}.stack td:empty{display:none}}
 @media(max-width:520px){.row{grid-template-columns:minmax(0,7em) minmax(0,1fr) 4.6em}}
 </style>
 </head>
@@ -112,7 +121,7 @@ details.coller{font-size:.82rem;color:var(--muted)}
     <p class="lede" id="lede">Chargement des données…</p>
     <p class="maj" id="maj"></p>
   </header>
-  <p class="demo" id="demo">Maquette : 180 fiches fictives et cibles fictives, au même format que la Google Sheet remplie par la synchro Kobo.</p>
+  <div class="statut" id="statut" role="status"></div>
 
   <details class="filtres" id="filtres">
     <summary>Filtres</summary>
@@ -126,66 +135,96 @@ details.coller{font-size:.82rem;color:var(--muted)}
       <label>Du mois<select id="m-de"></select></label>
       <label>Au mois<select id="m-a"></select></label>
     </div>
+    <label class="coche"><input type="checkbox" id="approuvees"> Uniquement les fiches approuvées dans Kobo</label>
+    <p class="note">Les doublons de code d'activité sont toujours exclus des résultats, jusqu'à arbitrage.</p>
     <p class="actifs" style="margin-top:8px"><button id="btn-reinit" type="button">Effacer les filtres</button></p>
   </details>
   <p class="actifs" id="actifs"></p>
 
   <nav class="onglets" role="tablist" aria-label="Rubriques">
-    <button role="tab" data-o="vue" aria-selected="true">Vue d'ensemble</button>
+    <button role="tab" data-o="vue" aria-selected="true">Synthèse</button>
     <button role="tab" data-o="sens" aria-selected="false">Sensibilisation</button>
-    <button role="tab" data-o="methodes" aria-selected="false">Méthodes et APC</button>
-    <button role="tab" data-o="orgs" aria-selected="false">Organisations</button>
-    <button role="tab" data-o="provs" aria-selected="false">Provinces</button>
+    <button role="tab" data-o="methodes" aria-selected="false">Contraception et APC</button>
+    <button role="tab" data-o="couv" aria-selected="false">Orientations et couverture</button>
     <button role="tab" data-o="qualite" aria-selected="false">Qualité des données</button>
+    <button role="tab" data-o="export" aria-selected="false">Indicateurs et export</button>
   </nav>
 
   <section class="onglet" id="o-vue">
     <div class="cards" id="kpis"></div>
+    <p class="complet" id="completude"></p>
     <div class="panneau">
       <h2>Personnes sensibilisées, cumul de la campagne</h2>
       <div class="legend"><span><i class="sw" style="background:var(--c0)"></i>Réalisé cumulé</span><span><i class="sw tir"></i>Cible cumulée</span><span><i class="sw" style="background:var(--c1)"></i>Sensibilisés du mois</span></div>
       <div class="fig" id="fig-cumul"><svg></svg></div>
     </div>
-    <div class="panneau"><h2>Alertes</h2><div id="alertes-vue"></div></div>
+    <div class="deux">
+      <div class="panneau"><h2>Activités par canal</h2><div class="rows" id="act-canal"></div></div>
+      <div class="panneau"><h2>Alertes</h2><div id="alertes-vue"></div></div>
+    </div>
+    <div class="panneau"><h2>Réalisations et taux par organisation</h2><p class="note">Cible au prorata de la période filtrée.</p>
+      <div class="scroll"><table id="t-orgs"></table></div></div>
   </section>
 
   <section class="onglet" id="o-sens" hidden>
     <div class="deux">
-      <div class="panneau"><h2>Par tranche d'âge et sexe</h2>
+      <div class="panneau"><h2>Participations par âge et sexe</h2>
         <div class="legend"><span><i class="sw" style="background:var(--c0)"></i>Féminin</span><span><i class="sw" style="background:var(--c1)"></i>Masculin</span></div>
         <div class="rows" id="age-sexe"></div></div>
-      <div class="panneau"><h2>Thèmes abordés</h2><div class="rows" id="themes"></div></div>
+      <div class="panneau"><h2>Thèmes abordés (part des participants)</h2><div class="rows" id="themes"></div></div>
     </div>
-    <div class="panneau"><h2>Par canal de sensibilisation</h2><div class="rows" id="canaux"></div></div>
+    <div class="panneau"><h2>Participations par canal</h2><div class="rows" id="canaux"></div>
+      <p class="note">Les participations ne sont pas des personnes uniques : une même personne peut assister à plusieurs activités.</p></div>
   </section>
 
   <section class="onglet" id="o-methodes" hidden>
+    <div class="cards" id="kpis-apc"></div>
     <div class="deux">
-      <div class="panneau"><h2>Personnes ayant reçu chaque méthode</h2><div class="rows" id="offres"></div></div>
-      <div class="panneau"><h2>Couples-années de protection (APC) par méthode</h2><div class="rows" id="apc"></div>
-        <p class="note">Facteurs : Jadelle 3,8 ; Implanon 2,5 ; Depo et Sayana 1/4 ; COC 1/15 ; POP 1/12 ; préservatifs 1/120 ; collier 1,5.</p></div>
+      <div class="panneau"><h2>Bénéficiaires par méthode</h2><div class="rows" id="offres"></div></div>
+      <div class="panneau"><h2>APC par méthode</h2><div class="rows" id="apc"></div></div>
     </div>
+    <div class="panneau"><h2>Quantités, unités et APC</h2><div class="scroll"><table id="t-apc"></table></div>
+      <p class="note">Une fiche est « partielle » quand une quantité manque : ses APC calculables sont comptées, la quantité manquante n'est pas remplacée par zéro. Les implants sont convertis séparément : Jadelle 3,8 et Implanon 2,5 par implant posé.</p></div>
   </section>
 
-  <section class="onglet" id="o-orgs" hidden>
-    <div class="panneau"><h2>Taux de réalisation par organisation</h2><p class="note">Cible au prorata de la période filtrée.</p>
-      <div class="scroll"><table id="t-orgs"></table></div></div>
-  </section>
-
-  <section class="onglet" id="o-provs" hidden>
+  <section class="onglet" id="o-couv" hidden>
+    <div class="deux">
+      <div class="panneau"><h2>Orientations SSAAJ par âge et sexe</h2>
+        <div class="legend"><span><i class="sw" style="background:var(--c0)"></i>Féminin</span><span><i class="sw" style="background:var(--c1)"></i>Masculin</span></div>
+        <div class="rows" id="orient-age"></div>
+        <p class="note">Ce sont des orientations, pas des consultations effectives au SSAAJ.</p></div>
+      <div class="panneau"><h2>Participations par province</h2><div class="rows" id="prov-barres"></div></div>
+    </div>
     <div class="panneau"><h2>Taux de réalisation par province</h2><p class="note">Cible au prorata de la période filtrée.</p>
       <div class="scroll"><table id="t-provs"></table></div></div>
+    <div class="panneau"><h2>Couverture géographique</h2><div class="scroll"><table id="t-geo"></table></div></div>
   </section>
 
   <section class="onglet" id="o-qualite" hidden>
+    <p class="note">Contrôle de toutes les fiches chargées, sans tenir compte des filtres.</p>
     <div class="cards" id="kpis-q"></div>
-    <div class="panneau"><h2>Fiches avec incohérences</h2><div class="scroll"><table id="t-alertes"></table></div></div>
+    <div class="panneau"><h2>Fiches à vérifier</h2><div class="scroll"><table id="t-alertes"></table></div></div>
+    <div class="panneau"><h2>Règles appliquées</h2><ul class="regles">
+      <li>Les fiches « Non approuvée » dans Kobo sont toujours exclues. Avec la case « Uniquement les fiches approuvées », les fiches en attente ou non vérifiées le sont aussi.</li>
+      <li>Toutes les fiches qui partagent un même code d'activité sont exclues jusqu'à ce que le doublon soit réglé dans Kobo.</li>
+      <li>Les totaux sont recalculés à partir des cases âge × sexe ; une sous-rubrique supérieure à son total est signalée comme incohérence.</li>
+      <li>Une fiche sans date d'activité ou datée hors de la période de la campagne n'apparaît dans aucun mois.</li></ul></div>
+  </section>
+
+  <section class="onglet" id="o-export" hidden>
+    <div class="panneau"><h2>Export des données agrégées</h2>
+      <p class="note">Totaux par organisation pour les filtres en cours, sans noms de pairs éducateurs ni identifiants. Copiez puis collez dans Excel ou un e-mail.</p>
+      <p class="btns"><button type="button" id="copier-org">Copier le tableau par organisation</button><button type="button" id="copier-ind">Copier les indicateurs</button></p>
+      <p class="note" id="copie-msg" role="status"></p></div>
+    <div class="panneau"><h2>Référentiel des indicateurs</h2><div class="scroll"><table id="t-ref" class="stack"></table></div></div>
   </section>
 
   <details class="coller"><summary>Source des données</summary>
     <p>Les données viennent de la Google Sheet synchronisée avec Kobo toutes les heures (onglets Donnees, Cibles_organisation et Cibles_province), publiée par le script en application web protégée par le mot de passe de l'équipe. Sans adresse dans config.js, la page affiche la maquette avec des données fictives.</p></details>
+  <p class="pied" id="pied"></p>
 </main>
 
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll(".stack td:not([data-l])")){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest("table").rows[0].cells[i]?.textContent||""}}).observe(document,{childList:true,subtree:true})</script>
 <script>
 {
 const MOIS=["Janv.","Févr.","Mars","Avr.","Mai","Juin","Juil.","Août","Sept.","Oct.","Nov.","Déc."];
@@ -195,7 +234,7 @@ const PROVS_DEMO=["Haut-Katanga","Kasaï-Central","Kinshasa","Kongo-Central","Ma
 // Cibles fictives (même règle que le mode démo du script) : [sensibilisés, ≥1 méthode, orientés SSAAJ, APC]
 const cib=(b,i)=>[b+200*i,Math.round(b/4),Math.round(b/5),Math.round(b/6)];
 let CIB_ORG={}, CIB_PROV={};
-const IND=[["sens_tot_total","Personnes sensibilisées"],["offre_tot_total","Ont reçu au moins une méthode"],["orient_nb_total","Orientés vers les SSAAJ"],["apc_total","APC total"]];
+const IND=[["sens_tot_total","Participations"],["offre_tot_total","Bénéficiaires PF"],["orient_nb_total","Orientations SSAAJ"],["apc_total","APC"]];
 const THEMES=[["sens_esc","ESC et SSR"],["sens_pf","PF et méthodes modernes"],["sens_ist","IST"],["sens_vih","VIH"],["sens_acces","Accès aux services"],["sens_consent","Consentement libre"],["sens_peas","PEAS, violences"],["sens_plainte","Canaux de plainte"]];
 const OFFRES=[["offre_preserv","Préservatifs"],["offre_implant","Implant"],["offre_coc","COC"],["offre_pop","POP"],["offre_depo","Depo-Provera"],["offre_sayana","Sayana Press"],["offre_jadelle","Jadelle"],["offre_collier","Collier du cycle"]];
 const APC=[["apc_preserv","Préservatifs"],["apc_coc","COC"],["apc_pop","POP"],["apc_depo","Depo-Provera"],["apc_sayana","Sayana Press"],["apc_jadelle","Jadelle"],["apc_implanon","Implanon"],["apc_collier","Collier du cycle"]];
@@ -207,7 +246,7 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const nf=new Intl.NumberFormat("fr-FR",{maximumFractionDigits:0});
 const n=x=>nf.format(x||0);
 const somme=(L,k)=>L.reduce((a,r)=>a+(+r[k]||0),0);
-let FICHES=[], etat={o:"vue",f:{},de:0,a:11};
+let FICHES=[], TOUTES=[], CHARGE=null, etat={o:"vue",f:{},de:0,a:11,appr:true};
 try{etat=Object.assign(etat,JSON.parse(localStorage.getItem("ttpf-etat")||"{}"))}catch(e){}
 const garder=()=>{try{localStorage.setItem("ttpf-etat",JSON.stringify(etat))}catch(e){}};
 
@@ -220,19 +259,23 @@ function ecran(id){["#ecran-mdp","#tableau"].forEach(x=>$(x).hidden=x!==id)}
 function preparer(d,source){
   MODE=d.mode||"DÉMO";
   const jour=x=>{const m=String(x||"").match(/^(\d{4})-(\d{2})-(\d{2})/);return m?new Date(+m[1],m[2]-1,+m[3]):null};
-  FICHES=d.lignes.map(l=>Object.fromEntries(d.entetes.map((h,i)=>[h,l[i]]))).filter(f=>f.statut_validation!=="Non approuvée");
+  TOUTES=d.lignes.map(l=>Object.fromEntries(d.entetes.map((h,i)=>[h,l[i]])));
+  const nbCode={};TOUTES.forEach(f=>{const c=String(f.code_activite||"").trim().toLowerCase();f.cle=c;if(c)nbCode[c]=(nbCode[c]||0)+1});
+  TOUTES.forEach(f=>{f.doublon=!!f.cle&&nbCode[f.cle]>1});
+  FICHES=TOUTES.filter(f=>f.statut_validation!=="Non approuvée"&&!f.doublon);
+  CHARGE=new Date();
   DEBUT=jour(d.debut); FIN=jour(d.fin);
   const dates=FICHES.map(f=>jour(f.date_activite)).filter(Boolean);
   if(!DEBUT)DEBUT=new Date(Math.min(...dates)); if(!FIN)FIN=new Date(Math.max(...dates));
   JOURS=Math.round((FIN-DEBUT)/864e5)+1;
   PER=[];for(let y=DEBUT.getFullYear(),m=DEBUT.getMonth();y<FIN.getFullYear()||(y===FIN.getFullYear()&&m<=FIN.getMonth());m===11?(y++,m=0):m++)
     PER.push({y,m,court:MOIS[m],lab:MOIS[m]+" "+y});
-  FICHES.forEach(f=>{const d=jour(f.date_activite);f.mois=d?PER.findIndex(p=>p.y===d.getFullYear()&&p.m===d.getMonth()):-1});
+  TOUTES.forEach(f=>{const d=jour(f.date_activite);f.mois=d?PER.findIndex(p=>p.y===d.getFullYear()&&p.m===d.getMonth()):-1});
   const versObj=L=>Object.fromEntries((L||[]).map(r=>[r[0],r.slice(1,5).map(x=>typeof x==="number"?x:0)]));
   CIB_ORG=versObj(d.cibles_organisation); CIB_PROV=versObj(d.cibles_province);
   if(etat.de>=PER.length||etat.a>=PER.length||etat.a===etat.dernierA){etat.de=Math.min(etat.de,PER.length-1);etat.a=PER.length-1}
   etat.dernierA=PER.length-1;
-  $("#demo").hidden=MODE!=="DÉMO";
+  
   const maj=d.maj?new Date(d.maj):null;
   $("#maj").textContent=(maj?"Données Kobo du "+maj.toLocaleString("fr-FR",{dateStyle:"long",timeStyle:"short"}):"Données chargées le "+new Date().toLocaleString("fr-FR",{dateStyle:"long",timeStyle:"short"}))+(source==="cache"?" (hors connexion : dernière copie enregistrée)":"");
   ecran("#tableau");remplirFiltres();rendre();
@@ -242,6 +285,11 @@ function charger(mdp){
   if(!URL_DONNEES){ // maquette : fiches fictives et cibles fictives
     fetch("donnees.json").then(r=>r.json()).then(d=>{
       d.mode="DÉMO";d.debut="2027-01-01";d.fin="2027-12-31";
+      // quelques anomalies fictives pour montrer l'onglet Qualité des données
+      const col=h=>d.entetes.indexOf(h);
+      d.lignes[11][col("code_activite")]=d.lignes[10][col("code_activite")];
+      d.lignes[20][col("statut_validation")]="Non approuvée";
+      d.lignes[30][col("orient_nb_total")]=d.lignes[30][col("sens_tot_total")]+12;d.lignes[30][col("nb_alertes")]=1;d.lignes[30][col("alertes")]="Orientés > sensibilisés";
       d.cibles_organisation=ORGS_DEMO.map((o,i)=>[o].concat(cib(3000,i)));d.cibles_province=PROVS_DEMO.map((p,i)=>[p].concat(cib(9000,i)));
       preparer(d,"demo")}).catch(()=>{ecran("#tableau");$("#lede").textContent="Impossible de charger les données de démonstration."});
     return;
@@ -262,7 +310,7 @@ function charger(mdp){
 let sessionMdp=null;
 
 function selection(sauf){
-  return FICHES.filter(f=>f.mois>=etat.de&&f.mois<=etat.a&&FILTRES.every(k=>k===sauf||!etat.f[k]||f[k]===etat.f[k]));
+  return FICHES.filter(f=>(!etat.appr||f.statut_validation==="Approuvée")&&f.mois>=etat.de&&f.mois<=etat.a&&FILTRES.every(k=>k===sauf||!etat.f[k]||f[k]===etat.f[k]));
 }
 function remplirFiltres(){
   document.querySelectorAll("[data-f]").forEach(s=>{
@@ -270,6 +318,7 @@ function remplirFiltres(){
     if(etat.f[k]&&!v.includes(etat.f[k]))v.unshift(etat.f[k]);
     s.innerHTML='<option value="">Tous</option>'+v.map(x=>`<option${x===etat.f[k]?" selected":""}>${esc(x)}</option>`).join("");
   });
+  $("#approuvees").checked=!!etat.appr;
   ["#m-de","#m-a"].forEach((id,j)=>{$(id).innerHTML=PER.map((m,i)=>`<option value="${i}"${i===(j?etat.a:etat.de)?" selected":""}>${esc(m.lab)}</option>`).join("")});
 }
 function prorata(){const a=PER[etat.de],b=PER[etat.a];if(!a||!b)return 0;const d=new Date(Math.max(new Date(a.y,a.m,1),DEBUT)),f=new Date(Math.min(new Date(b.y,b.m+1,0),FIN));return (Math.round((f-d)/864e5)+1)/JOURS}
@@ -289,48 +338,130 @@ function barres(el,items,max,fmt){
   $(el).innerHTML=items.map(([nm,v])=>`<div class="row" title="${esc(nm)} : ${esc(fmt(v))}"><span class="nm">${esc(nm)}</span><span class="track"><b style="width:${v/max*100}%"></b></span><span class="v">${esc(fmt(v))}</span></div>`).join("")||'<p class="note">Aucune fiche pour ces filtres.</p>';
 }
 
+const UNITES={preserv:["Préservatifs distribués",1/120],coc:["Plaquettes de 28 comprimés",1/15],pop:["Plaquettes de 35 comprimés",1/12],depo:["Doses administrées",1/4],sayana:["Doses administrées",1/4],jadelle:["Implants posés",3.8],implanon:["Implants posés",2.5],collier:["Personnes ayant adopté la méthode",1.5]};
+const dec=(v,k)=>(+v||0).toLocaleString("fr-FR",{maximumFractionDigits:k??1});
+const REF=[
+  ["Activités retenues","Fiches Kobo comptées après exclusion des fiches non approuvées et des doublons de code d'activité","Nombre de fiches","Volet, organisation, province, zone de santé, canal, mois"],
+  ["Participations directes","Personnes présentes aux activités de sensibilisation ; une personne peut être comptée à plusieurs activités","Somme des cases âge × sexe de la rubrique « Total personnes sensibilisées »","Âge (10-14, 15-19, 20-24), sexe, thème, canal"],
+  ["Bénéficiaires PF","Personnes ayant reçu au moins une méthode contraceptive pendant l'activité","Somme des cases âge × sexe « Total ayant reçu au moins une méthode »","Âge, sexe, méthode"],
+  ["Orientations SSAAJ","Jeunes orientés vers un service de santé adapté aux adolescents et jeunes ; ce ne sont pas des consultations effectives","Somme des cases âge × sexe « Personnes orientées SSAAJ »","Âge, sexe"],
+  ["APC (couples-années de protection)","Protection contraceptive fournie, convertie en années","Quantité × facteur : préservatifs 1/120, COC 1/15, POP 1/12, Depo et Sayana 1/4, Jadelle 3,8, Implanon 2,5, collier 1,5","Méthode ; fiches complètes et partielles"],
+  ["Zones de santé couvertes","Couples province / zone de santé distincts ayant au moins une activité","Nombre de couples distincts","Province"],
+  ["Taux de réalisation","Réalisé rapporté à la cible de la période filtrée","Réalisé ÷ (cible de la campagne × jours de la période ÷ jours de la campagne)","Organisation, province"]];
+
 function rendre(){
   const S=selection(), C=cibleTotale();
   const actifs=FILTRES.filter(k=>etat.f[k]).map(k=>etat.f[k]);
   const per=etat.de===0&&etat.a===PER.length-1?"toute la campagne ("+PER[0].lab+" à "+PER[PER.length-1].lab+")":PER[etat.de].lab+" à "+PER[etat.a].lab;
-  $("#actifs").textContent=(actifs.length?"Filtres : "+actifs.join(" · ")+" · ":"")+"Période : "+per;
+  $("#actifs").textContent=(actifs.length?"Filtres : "+actifs.join(" · ")+" · ":"")+"Période : "+per+(etat.appr?" · fiches approuvées":" · provisoire, toutes fiches");
   const tot=somme(S,"sens_tot_total"), t=C&&C[0]?tot/C[0]:null;
-  $("#lede").textContent=S.length?`${n(tot)} jeunes sensibilisés sur ${S.length} fiches${t!=null?", soit "+Math.round(t*100)+" % de la cible de la période":""}.`:"Aucune fiche pour ces filtres.";
+  const nAppr=FICHES.filter(f=>f.statut_validation==="Approuvée").length;
+  $("#lede").textContent=S.length?`${n(tot)} participations sur ${S.length} activités${t!=null?", soit "+Math.round(t*100)+" % de la cible de la période":""}.`
+    :(etat.appr&&!nAppr?"Aucune fiche n'est encore approuvée dans Kobo : décochez « Uniquement les fiches approuvées » dans les filtres pour voir les chiffres provisoires.":"Aucune fiche pour ces filtres.");
 
-  // Cartes d'indicateurs
+  // Bandeau de statut
+  const demo=MODE==="DÉMO";
+  $("#statut").className="statut"+(demo?" demo":"");
+  $("#statut").innerHTML=`<b>${demo?"DONNÉES FICTIVES, DÉMONSTRATION":"SOURCE : KOBO, VIA LA GOOGLE SHEET"}</b>${n(TOUTES.length)} fiches chargées · ${etat.appr?"fiches approuvées uniquement":"PROVISOIRE : inclut les fiches en attente ou non vérifiées"}`;
+  $("#pied").textContent="Tam Tam PF / 360° · version 1.1"+(demo?" · Les chiffres de démonstration ne sont pas des résultats officiels.":"");
+
+  // Cartes d'indicateurs avec cible
+  const LAB=["Participations directes","Bénéficiaires PF (au moins une méthode)","Orientations SSAAJ","APC total"];
   const dernier=Math.max(...S.map(f=>f.mois),-1);
-  $("#kpis").innerHTML=IND.map(([k,lab],i)=>{
+  const zones=new Set(S.filter(f=>f.zone_sante).map(f=>f.province+" / "+String(f.zone_sante).trim().toLowerCase())).size;
+  const partielles=S.filter(f=>f.apc_statut==="Partiel").length;
+  $("#kpis").innerHTML=`<div class="card"><span class="lab">Activités retenues</span><span class="val">${n(S.length)}</span><span class="cib">Fiches uniques et admissibles · ${new Set(S.map(f=>f.organisation)).size} organisations</span></div>`
+   +IND.map(([k],i)=>{
     const v=somme(S,k), c=C?C[i]:0, tx=c?v/c:null;
     const m1=somme(S.filter(f=>f.mois===dernier),k), m0=somme(S.filter(f=>f.mois===dernier-1),k);
     const del=dernier>etat.de&&m0?(m1-m0)/m0:null;
-    return `<div class="card"><span class="lab">${lab}</span><span class="val">${n(v)}${tx!=null?` <small>/ ${n(c)}</small>`:""}</span>
-      ${tx!=null?`<div class="jauge" role="img" aria-label="${Math.round(tx*100)} % de la cible"><i style="width:${Math.min(tx,1)*100}%"></i></div><span class="cib">${Math.round(tx*100)} % de la cible</span>`:'<span class="cib">Pas de cible pour ce filtre</span>'}
+    const pied=i===3&&partielles?`dont ${partielles} fiche(s) partielle(s)`:i===2?"Pas les consultations effectives":"";
+    return `<div class="card"><span class="lab">${LAB[i]}</span><span class="val">${i===3?dec(v,0):n(v)}${tx!=null?` <small>/ ${n(c)}</small>`:""}</span>
+      ${tx!=null?`<div class="jauge" role="img" aria-label="${Math.round(tx*100)} % de la cible"><i style="width:${Math.min(tx,1)*100}%"></i></div><span class="cib">${Math.round(tx*100)} % de la cible${pied?" · "+pied:""}</span>`:`<span class="cib">Pas de cible pour ce filtre${pied?" · "+pied:""}</span>`}
       <span class="del ${del==null?"":del>=0?"good":"badc"}">${del==null?"&nbsp;":(del>=0?"▲ +":"▼ ")+Math.round(del*100)+" % en "+PER[dernier].court+" vs "+PER[dernier-1].court}</span></div>`}).join("")
-    +`<div class="card"><span class="lab">Fiches reçues</span><span class="val">${n(S.length)}</span><span class="cib">${new Set(S.map(f=>f.organisation)).size} organisations · ${new Set(S.map(f=>f.zone_sante)).size} zones de santé</span></div>`;
+   +`<div class="card"><span class="lab">Zones de santé couvertes</span><span class="val">${n(zones)}</span><span class="cib">Couples province / zone distincts · ${new Set(S.map(f=>f.province)).size} provinces</span></div>`;
+  const r=k=>S.filter(f=>(+f[k]||0)>0).length;
+  $("#completude").textContent=S.length?`Fiches renseignées : sensibilisation ${r("sens_tot_total")} / ${S.length} · méthodes ${r("offre_tot_total")} / ${S.length} · orientations ${r("orient_nb_total")} / ${S.length} · APC complètes ${S.filter(f=>f.apc_statut==="Complet").length} / ${S.length}.`:"";
 
   dessinerCumul(S,C);
-  alertes(S,"#alertes-vue",true);
+  alertes(S,"#alertes-vue");
+  const nbCanal={};S.forEach(f=>nbCanal[f.canal||"Non précisé"]=(nbCanal[f.canal||"Non précisé"]||0)+1);
+  barres("#act-canal",Object.entries(nbCanal).sort((a,b)=>b[1]-a[1]),0,v=>n(v)+" act.");
+  tableTaux("#t-orgs","Organisation","organisation",CIB_ORG,S);
 
   // Sensibilisation
-  const as=[];AGES.forEach(([a,lab])=>as.push([lab,somme(S,"sens_tot_f"+a),somme(S,"sens_tot_m"+a)]));
-  const mx=Math.max(1,...as.flatMap(x=>[x[1],x[2]]));
-  $("#age-sexe").innerHTML=as.map(([lab,f,m])=>`<div class="row" title="${lab} : ${n(f)} filles, ${n(m)} garçons"><span class="nm">${lab}</span><span class="track"><b style="width:${f/mx*100}%"></b><b class="f1" style="width:${m/mx*100}%"></b></span><span class="v">${n(f)}<br>${n(m)}</span></div>`).join("");
+  ageSexe("#age-sexe",S,"sens_tot");
   barres("#themes",THEMES.map(([k,l])=>[l,somme(S,k+"_total")]),tot,v=>tot?Math.round(v/tot*100)+" %":"0 %");
-  const can={};S.forEach(f=>can[f.canal]=(can[f.canal]||0)+(+f.sens_tot_total||0));
+  const can={};S.forEach(f=>can[f.canal||"Non précisé"]=(can[f.canal||"Non précisé"]||0)+(+f.sens_tot_total||0));
   barres("#canaux",Object.entries(can).sort((a,b)=>b[1]-a[1]),0,n);
 
-  // Méthodes
+  // Contraception et APC
+  const comp=S.filter(f=>f.apc_statut==="Complet"), part=S.filter(f=>f.apc_statut==="Partiel");
+  $("#kpis-apc").innerHTML=[["APC, fiches complètes",dec(somme(comp,"apc_total")),comp.length+" fiches"],["APC calculables, fiches partielles",dec(somme(part,"apc_total")),part.length+" fiches : une quantité manque"],["Bénéficiaires PF",n(somme(S,"offre_tot_total")),"Au moins une méthode reçue"]]
+    .map(([l,v,c])=>`<div class="card"><span class="lab">${l}</span><span class="val">${v}</span><span class="cib">${c}</span></div>`).join("");
   barres("#offres",OFFRES.map(([k,l])=>[l,somme(S,k+"_total")]).sort((a,b)=>b[1]-a[1]),0,n);
-  barres("#apc",APC.map(([k,l])=>[l,somme(S,k)]).sort((a,b)=>b[1]-a[1]),0,v=>v.toLocaleString("fr-FR",{maximumFractionDigits:1}));
+  barres("#apc",APC.map(([k,l])=>[l,somme(S,k)]).sort((a,b)=>b[1]-a[1]),0,v=>dec(v));
+  $("#t-apc").innerHTML=`<thead><tr><th>Méthode</th><th>Unité saisie</th><th class="num">Quantité</th><th class="num">Facteur</th><th class="num">APC</th><th class="num">Fiches sans quantité</th></tr></thead><tbody>`
+    +APC.map(([k,l])=>{const m=k.slice(4),u=UNITES[m];return `<tr><td>${l}</td><td>${u[0]}</td><td class="num">${n(somme(S,"q_"+m))}</td><td class="num">${u[1]>=1?dec(u[1]):"1/"+Math.round(1/u[1])}</td><td class="num">${dec(somme(S,k))}</td><td class="num">${S.filter(f=>f["q_"+m]===""||f["q_"+m]==null).length}</td></tr>`}).join("")
+    +`<tr><td><b>Total</b></td><td></td><td></td><td></td><td class="num"><b>${dec(somme(S,"apc_total"))}</b></td><td></td></tr></tbody>`;
 
-  // Organisations et provinces
-  tableTaux("#t-orgs","Organisation","organisation",CIB_ORG,S);
+  // Orientations et couverture
+  ageSexe("#orient-age",S,"orient_nb");
+  const pv={};S.forEach(f=>pv[f.province]=(pv[f.province]||0)+(+f.sens_tot_total||0));
+  barres("#prov-barres",Object.entries(pv).sort((a,b)=>b[1]-a[1]),0,n);
   tableTaux("#t-provs","Province","province",CIB_PROV,S);
+  const geo={};S.forEach(f=>{const c=f.province+"|"+(f.zone_sante||"Non précisée");const g=geo[c]||(geo[c]={p:f.province,z:f.zone_sante||"Non précisée",a:0,s:0,o:0,org:new Set()});g.a++;g.s+=+f.sens_tot_total||0;g.o+=+f.orient_nb_total||0;g.org.add(f.organisation)});
+  $("#t-geo").innerHTML=`<thead><tr><th>Province</th><th>Zone de santé</th><th class="num">Activités</th><th class="num">Participations</th><th class="num">Orientations</th><th class="num">Organisations</th></tr></thead><tbody>`
+    +Object.values(geo).sort((a,b)=>a.p.localeCompare(b.p,"fr")||b.s-a.s).map(g=>`<tr><td>${esc(g.p)}</td><td>${esc(g.z)}</td><td class="num">${n(g.a)}</td><td class="num">${n(g.s)}</td><td class="num">${n(g.o)}</td><td class="num">${g.org.size}</td></tr>`).join("")+"</tbody>";
 
-  // Qualité
-  const nv=S.filter(f=>f.statut_validation!=="Approuvée").length, part=S.filter(f=>f.apc_statut==="Partiel").length, al=S.filter(f=>f.nb_alertes>0).length;
-  $("#kpis-q").innerHTML=[["Fiches non vérifiées dans Kobo",nv],["Fiches avec APC partiel",part],["Fiches avec incohérence",al]].map(([l,v])=>`<div class="card"><span class="lab">${l}</span><span class="val">${n(v)} <small>/ ${n(S.length)}</small></span></div>`).join("");
-  alertes(S,"#t-alertes",false);
+  qualite();
+  $("#t-ref").innerHTML="<thead><tr><th>Indicateur</th><th>Définition</th><th>Calcul</th><th>Désagrégations</th></tr></thead><tbody>"+REF.map(r=>"<tr>"+r.map(c=>`<td class="txt">${esc(c)}</td>`).join("")+"</tr>").join("")+"</tbody>";
+}
+
+function ageSexe(el,S,pref){
+  const as=AGES.map(([a,lab])=>[lab,somme(S,pref+"_f"+a),somme(S,pref+"_m"+a)]);
+  const mx=Math.max(1,...as.flatMap(x=>[x[1],x[2]]));
+  $(el).innerHTML=as.map(([lab,f,m])=>`<div class="row" title="${lab} : ${n(f)} filles, ${n(m)} garçons"><span class="nm">${lab}</span><span class="track"><b style="width:${f/mx*100}%"></b><b class="f1" style="width:${m/mx*100}%"></b></span><span class="v">${n(f)}<br>${n(m)}</span></div>`).join("");
+}
+
+function qualite(){
+  const T=TOUTES, hors=f=>f.mois<0;
+  const cartes=[["Fiches chargées",T.length,""],["Approuvées dans Kobo",T.filter(f=>f.statut_validation==="Approuvée").length,""],
+    ["En attente ou non vérifiées",T.filter(f=>f.statut_validation!=="Approuvée"&&f.statut_validation!=="Non approuvée").length,"Comptées seulement en mode provisoire"],
+    ["Non approuvées (exclues)",T.filter(f=>f.statut_validation==="Non approuvée").length,""],
+    ["Doublons de code d'activité (exclus)",T.filter(f=>f.doublon).length,"Toutes les occurrences"],["Sans code d'activité",T.filter(f=>!f.cle).length,""],
+    ["Date absente ou hors campagne",T.filter(hors).length,""],["APC partielles",T.filter(f=>f.apc_statut==="Partiel").length,"Une quantité manque"],
+    ["Incohérences numériques",T.filter(f=>f.nb_alertes>0).length,"Sous-total supérieur au total"]];
+  $("#kpis-q").innerHTML=cartes.map(([l,v,c])=>`<div class="card"><span class="lab">${l}</span><span class="val">${n(v)}</span>${c?`<span class="cib">${c}</span>`:""}</div>`).join("");
+  const L=T.map(f=>{const p=[];if(f.statut_validation==="Non approuvée")p.push("Non approuvée");if(f.doublon)p.push("Doublon du code "+f.code_activite);if(!f.cle)p.push("Code d'activité absent");if(hors(f))p.push("Date absente ou hors campagne");if(f.apc_statut==="Partiel")p.push("APC partielle");if(f.nb_alertes>0)p.push(f.alertes);return [f,p]}).filter(x=>x[1].length);
+  $("#t-alertes").innerHTML=L.length?`<thead><tr><th>Fiche</th><th>Date</th><th>Organisation</th><th>Zone de santé</th><th>Statut Kobo</th><th>À vérifier</th></tr></thead><tbody>${L.slice(0,300).map(([f,p])=>`<tr><td>${esc(f.id_soumission)}</td><td>${esc(f.date_activite)}</td><td>${esc(f.organisation)}</td><td>${esc(f.zone_sante)}</td><td>${esc(f.statut_validation)}</td><td class="txt">${esc(p.join(" ; "))}</td></tr>`).join("")}</tbody>`+(L.length>300?`<caption class="note">300 premières fiches sur ${L.length}.</caption>`:"")
+    :'<tbody><tr><td>Aucune fiche à vérifier.</td></tr></tbody>';
+}
+
+function tsv(lignes){return lignes.map(l=>l.map(c=>String(c??"").replace(/[\t\n]/g," ")).join("\t")).join("\n")}
+function exportOrg(){
+  const S=selection(), meta=["Source : "+MODE,"Périmètre : "+(etat.appr?"approuvées":"provisoire"),$("#actifs").textContent];
+  const orgs=[...new Set(S.map(f=>f.organisation))].sort((a,b)=>a.localeCompare(b,"fr"));
+  return tsv([[meta.join(" · ")],["Volet(s)","Organisation","Activités","Participations","Bénéficiaires PF","Orientations SSAAJ","APC"]]
+    .concat(orgs.map(o=>{const L=S.filter(f=>f.organisation===o);return [[...new Set(L.map(f=>f.volet))].join(" + "),o,L.length,somme(L,"sens_tot_total"),somme(L,"offre_tot_total"),somme(L,"orient_nb_total"),dec(somme(L,"apc_total"),2)]})));
+}
+function exportInd(){
+  const S=selection(), lignes=[["Indicateur","Désagrégation","Valeur"]];
+  lignes.push(["Activités retenues","",S.length]);
+  [["sens_tot","Participations directes"],["offre_tot","Bénéficiaires PF"],["orient_nb","Orientations SSAAJ"]].forEach(([p,l])=>{
+    lignes.push([l,"Total",somme(S,p+"_total")]);
+    AGES.forEach(([a,al])=>[["f","Féminin"],["m","Masculin"]].forEach(([x,xl])=>lignes.push([l,al+" · "+xl,somme(S,p+"_"+x+a)])));});
+  THEMES.forEach(([k,l])=>lignes.push(["Participations par thème",l,somme(S,k+"_total")]));
+  OFFRES.forEach(([k,l])=>lignes.push(["Bénéficiaires par méthode",l,somme(S,k+"_total")]));
+  APC.forEach(([k,l])=>lignes.push(["APC",l,dec(somme(S,k),2)]));
+  lignes.push(["APC","Total",dec(somme(S,"apc_total"),2)]);
+  return tsv([["Source : "+MODE+" · "+$("#actifs").textContent]].concat(lignes));
+}
+function copier(txt){
+  const ok=()=>$("#copie-msg").textContent="Copié. Collez-le dans Excel (Ctrl+V) ou dans un message.";
+  const repli=()=>{const t=document.createElement("textarea");t.value=txt;t.style.position="fixed";t.style.opacity="0";document.body.appendChild(t);t.select();
+    try{document.execCommand("copy")?ok():$("#copie-msg").textContent="Copie refusée par l'appareil."}catch(e){$("#copie-msg").textContent="Copie refusée par l'appareil."}t.remove()};
+  try{navigator.clipboard.writeText(txt).then(ok,repli)}catch(e){repli()}
 }
 
 function tableTaux(el,titre,k,CIB,S){
@@ -341,16 +472,12 @@ function tableTaux(el,titre,k,CIB,S){
     lignes.map(([c,v])=>`<tr><td>${esc(c)}</td>${v.map(([x,t])=>`<td class="num">${n(x)}</td><td>${pastille(t)}</td>`).join("")}</tr>`).join("")+"</tbody>";
 }
 
-function alertes(S,el,court){
+function alertes(S,el){
   const L=S.filter(f=>f.nb_alertes>0);
-  if(court){
-    const retard=etat.f.organisation||etat.f.province?[]:Object.keys(CIB_ORG).filter(o=>CIB_ORG[o][0]).map(o=>{const c=CIB_ORG[o][0]*prorata(),v=somme(S.filter(f=>f.organisation===o),"sens_tot_total");return [o,c?v/c:1]}).filter(x=>x[1]<.6);
-    $(el).innerHTML=(retard.length?`<div class="alerte"><b>⚠</b><span>${retard.length} organisation(s) sous 60 % de leur cible de sensibilisation : ${retard.map(x=>esc(x[0])+" ("+Math.round(x[1]*100)+" %)").join(", ")}.</span></div>`:"")
-      +(L.length?`<div class="alerte"><b>⚠</b><span>${L.length} fiche(s) avec une incohérence (par exemple plus d'orientés que de sensibilisés). Voir l'onglet Qualité des données.</span></div>`:"")
-      ||'<p class="note">Aucune alerte pour ces filtres.</p>';
-    return;
-  }
-  $(el).innerHTML=L.length?`<thead><tr><th>Fiche</th><th>Date</th><th>Organisation</th><th>Zone de santé</th><th>Incohérence</th></tr></thead><tbody>${L.map(f=>`<tr><td>${esc(f.id_soumission)}</td><td>${esc(f.date_activite)}</td><td>${esc(f.organisation)}</td><td>${esc(f.zone_sante)}</td><td>${esc(f.alertes)}</td></tr>`).join("")}</tbody>`:'<tbody><tr><td>Aucune incohérence détectée dans les fiches filtrées.</td></tr></tbody>';
+  const retard=etat.f.organisation||etat.f.province?[]:Object.keys(CIB_ORG).filter(o=>CIB_ORG[o][0]).map(o=>{const c=CIB_ORG[o][0]*prorata(),v=somme(S.filter(f=>f.organisation===o),"sens_tot_total");return [o,c?v/c:1]}).filter(x=>x[1]<.6);
+  $(el).innerHTML=(retard.length?`<div class="alerte"><b>⚠</b><span>${retard.length} organisation(s) sous 60 % de leur cible de sensibilisation : ${retard.map(x=>esc(x[0])+" ("+Math.round(x[1]*100)+" %)").join(", ")}.</span></div>`:"")
+    +(L.length?`<div class="alerte"><b>⚠</b><span>${L.length} fiche(s) avec une incohérence (par exemple plus d'orientés que de sensibilisés). Voir l'onglet Qualité des données.</span></div>`:"")
+    ||'<p class="note">Aucune alerte pour ces filtres.</p>';
 }
 
 let cumulData=null;
@@ -391,15 +518,18 @@ function onglet(o){
   if(o==="vue")tracer();
 }
 document.querySelectorAll("[data-o]").forEach(b=>b.addEventListener("click",()=>onglet(b.dataset.o)));
-document.querySelector(".grille").addEventListener("change",e=>{
+$("#filtres").addEventListener("change",e=>{
   const s=e.target;
   if(s.dataset.f)etat.f[s.dataset.f]=s.value;
+  if(s.id==="approuvees")etat.appr=s.checked;
   if(s.id==="m-de")etat.de=+s.value; if(s.id==="m-a")etat.a=+s.value;
   if(etat.a<etat.de)[etat.de,etat.a]=[etat.a,etat.de];
   garder();remplirFiltres();rendre();
 });
-$("#btn-reinit").addEventListener("click",()=>{etat.f={};etat.de=0;etat.a=PER.length-1;garder();remplirFiltres();rendre()});
+$("#btn-reinit").addEventListener("click",()=>{etat.f={};etat.de=0;etat.a=PER.length-1;etat.appr=true;garder();remplirFiltres();rendre()});
 $("#btn-actualiser").addEventListener("click",()=>charger());
+$("#copier-org").addEventListener("click",()=>copier(exportOrg()));
+$("#copier-ind").addEventListener("click",()=>copier(exportInd()));
 $("#btn-verrou").addEventListener("click",()=>{ecrire(CLE_MDP,null);ecrire(CLE_CACHE,null);sessionMdp=null;$("#mdp").value="";ecran("#ecran-mdp")});
 $("#form-mdp").addEventListener("submit",e=>{e.preventDefault();$("#mdp-err").textContent="";charger($("#mdp").value.trim())});
 $("#btn-verrou").hidden=!URL_DONNEES;
