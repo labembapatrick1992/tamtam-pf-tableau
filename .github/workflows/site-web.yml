@@ -1,0 +1,43 @@
+# Version web du tableau de bord (GitHub Pages), même mot de passe et mêmes données que l'APK.
+# À faire une fois : Settings > Pages > Build and deployment > Source = « GitHub Actions ».
+# Adresse : https://labembapatrick1992.github.io/tamtam-pf-tableau/
+name: Publier la version web
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'app/src/main/assets/**'
+      - '.github/workflows/site-web.yml'
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  publier:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploiement.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Préparer le site
+        run: |
+          mkdir -p site
+          cp app/src/main/assets/index.html site/
+          # Les données chiffrées sont lues à l'adresse publique du dépôt (mises à jour chaque heure par le robot).
+          printf 'window.TTPF_DATA_URL = "https://raw.githubusercontent.com/%s/main/donnees/donnees.enc";\n' "$GITHUB_REPOSITORY" > site/config.js
+          touch site/.nojekyll
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deploiement
+        uses: actions/deploy-pages@v4
