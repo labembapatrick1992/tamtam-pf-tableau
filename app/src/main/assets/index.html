@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Tam Tam PF Sensibilisation</title>
 <script src="config.js"></script>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#6b2d5c">
+<link rel="icon" type="image/png" href="icones/favicon-32.png">
+<link rel="apple-touch-icon" href="icones/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tam Tam PF">
 <meta name="claude:search" content="Tableau de bord mobile de suivi d'une campagne de sensibilisation à la planification familiale : synthèse avec jauges vers la cible, sensibilisation par âge et sexe, contraception et APC, orientations et couverture, contrôle qualité des fiches et référentiel des indicateurs. Couleur prune, sarcelle et ocre sur fond clair, mode sombre automatique. Maquette avec données fictives.">
 <style>
 /* VOICE: sobre et opérationnel, comme l'appli PAAF Clubs Filles que l'équipe connaît déjà.
@@ -559,6 +565,7 @@ $("#copier-ind").addEventListener("click",()=>copier(exportInd()));
 $("#btn-verrou").addEventListener("click",()=>{ecrire(CLE_MDP,null);ecrire(CLE_CACHE,null);sessionMdp=null;$("#mdp").value="";ecran("#ecran-mdp")});
 $("#form-mdp").addEventListener("submit",e=>{e.preventDefault();$("#mdp-err").textContent="";charger($("#mdp").value.trim())});
 $("#btn-verrou").hidden=!URL_DONNEES;
+if("serviceWorker" in navigator&&/github\.io$/.test(location.hostname))navigator.serviceWorker.register("sw.js").catch(()=>{});
 const h=location.hash.slice(1);onglet(document.querySelector(`[data-o="${CSS.escape(h)}"]`)?h:(etat.o||"vue"));
 charger();
 }

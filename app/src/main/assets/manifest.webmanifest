@@ -1,0 +1,16 @@
+{
+  "name": "Tam Tam PF · Sensibilisation 360",
+  "short_name": "Tam Tam PF",
+  "description": "Tableau de bord de la campagne de sensibilisation 360 et Tam Tam PF",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f6f4f7",
+  "theme_color": "#6b2d5c",
+  "icons": [
+    { "src": "icones/icone-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icones/icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icones/icone-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

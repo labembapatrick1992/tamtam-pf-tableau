@@ -31,7 +31,7 @@ jobs:
       - name: Préparer le site
         run: |
           mkdir -p site
-          cp app/src/main/assets/index.html site/
+          cp -r app/src/main/assets/index.html app/src/main/assets/manifest.webmanifest app/src/main/assets/sw.js app/src/main/assets/icones site/
           # Les données chiffrées sont lues à l'adresse publique du dépôt (mises à jour chaque heure par le robot).
           printf 'window.TTPF_DATA_URL = "https://raw.githubusercontent.com/%s/main/donnees/donnees.enc";\n' "$GITHUB_REPOSITORY" > site/config.js
           touch site/.nojekyll
