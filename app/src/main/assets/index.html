@@ -376,7 +376,7 @@ function rendre(){
   const tot=somme(S,"sens_tot_total"), t=C&&C[0]?tot/C[0]:null;
   const nAppr=FICHES.filter(f=>f.statut_validation==="Approuvée").length;
   $("#lede").textContent=S.length?`${n(tot)} participations sur ${S.length} activités${t!=null?", soit "+Math.round(t*100)+" % de la cible de la période":""}.`
-    :(etat.appr&&!nAppr?"Aucune fiche n'est encore approuvée dans Kobo : décochez « Uniquement les fiches approuvées » dans les filtres pour voir les chiffres provisoires.":"Aucune fiche pour ces filtres.");
+    :(!FICHES.length?"Aucune fiche reçue de Kobo pour l'instant : les chiffres apparaîtront après les premiers envois du formulaire.":etat.appr&&!nAppr?"Aucune fiche n'est encore approuvée dans Kobo : décochez « Uniquement les fiches approuvées » dans les filtres pour voir les chiffres provisoires.":"Aucune fiche pour ces filtres.");
 
   // Bandeau de statut
   const demo=MODE==="DÉMO";
