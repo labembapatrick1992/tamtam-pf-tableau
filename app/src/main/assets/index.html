@@ -99,6 +99,10 @@ button.primary{background:var(--accent);color:var(--on-accent);border-color:var(
 .coche{display:flex!important;flex-direction:row!important;align-items:center;gap:8px;font-size:.84rem!important;color:var(--fg)!important;margin-top:10px;min-height:36px}
 .coche input{width:20px;height:20px;accent-color:var(--accent)}
 .complet{font-size:.8rem;color:var(--muted);margin:0;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+.empile{display:flex;height:10px;border-radius:4px;overflow:hidden;background:var(--barre);min-width:90px}
+.empile i{display:block;height:100%}.empile .r{background:var(--c1)}.empile .n{background:var(--c2)}
+.etat{display:inline-block;padding:2px 8px;border-radius:999px;font-size:.74rem;font-weight:600}
+.etat.r{background:var(--ok-fond);color:var(--ok)}.etat.n{background:var(--bad-fond);color:var(--bad)}.etat.a{background:var(--barre);color:var(--muted)}
 .regles{margin:0;padding-left:18px;font-size:.86rem;line-height:1.55}.pied{font-size:.76rem;color:var(--muted);margin:6px 0 0}
 details.coller{font-size:.82rem;color:var(--muted)}
 @media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:9em;text-align:start;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:8.5em;margin-inline-start:-9em;color:var(--muted)}.stack td:empty{display:none}}
@@ -150,6 +154,7 @@ details.coller{font-size:.82rem;color:var(--muted)}
 
   <nav class="onglets" role="tablist" aria-label="Rubriques">
     <button role="tab" data-o="vue" aria-selected="true">Synthèse</button>
+    <button role="tab" data-o="planif" aria-selected="false">Planification</button>
     <button role="tab" data-o="sens" aria-selected="false">Sensibilisation</button>
     <button role="tab" data-o="methodes" aria-selected="false">Contraception et APC</button>
     <button role="tab" data-o="couv" aria-selected="false">Orientations et couverture</button>
@@ -171,6 +176,24 @@ details.coller{font-size:.82rem;color:var(--muted)}
     </div>
     <div class="panneau"><h2>Réalisations et taux par organisation</h2><p class="note">Cible au prorata de la période filtrée.</p>
       <div class="scroll"><table id="t-orgs"></table></div></div>
+  </section>
+
+  <section class="onglet" id="o-planif" hidden>
+    <p class="note" id="planif-intro"></p>
+    <div class="cards" id="kpis-planif"></div>
+    <div class="panneau"><h2>Suivi hebdomadaire</h2>
+      <div class="legend"><span><i class="sw" style="background:var(--c1)"></i>Réalisées</span><span><i class="sw" style="background:var(--c2)"></i>Planifiées non réalisées</span><span><i class="sw" style="background:var(--barre);border:1px solid var(--line)"></i>À venir</span></div>
+      <div class="scroll"><table id="t-semaines"></table></div>
+      <p class="btns" style="margin-top:8px"><button type="button" id="copier-planif">Copier le suivi hebdomadaire</button></p>
+      <p class="note" id="copie-planif" role="status"></p></div>
+    <div class="panneau"><h2>Par organisation</h2><div class="scroll"><table id="t-planif-org"></table></div></div>
+    <div class="deux">
+      <div class="panneau"><h2>Par province</h2><div class="scroll"><table id="t-planif-prov"></table></div></div>
+      <div class="panneau"><h2>Par zone de santé</h2><div class="scroll"><table id="t-planif-zs"></table></div></div>
+    </div>
+    <div class="panneau"><h2>Activités planifiées non réalisées</h2><p class="note">Date prévue passée, aucune fiche de sensibilisation ne s'y rattache.</p>
+      <div class="scroll"><table id="t-planif-nr" class="stack"></table></div></div>
+    <div class="panneau"><h2>Activités prévues dans les 14 prochains jours</h2><div class="scroll"><table id="t-planif-av" class="stack"></table></div></div>
   </section>
 
   <section class="onglet" id="o-sens" hidden>
@@ -251,6 +274,11 @@ const OFFRES=[["offre_preserv","Préservatifs"],["offre_implant","Implant"],["of
 const APC=[["apc_preserv","Préservatifs"],["apc_coc","COC"],["apc_pop","POP"],["apc_depo","Depo-Provera"],["apc_sayana","Sayana Press"],["apc_jadelle","Jadelle"],["apc_implanon","Implanon"],["apc_collier","Collier du cycle"]];
 const AGES=[["1014","10-14 ans"],["1519","15-19 ans"],["2024","20-24 ans"]];
 const FILTRES=["volet","organisation","province","ville","zone_sante","canal"];
+const FILTRES_P=["volet","organisation","province","ville","zone_sante"]; // la planification n'a pas de canal
+let PLANS=[], PLANIF_LUE=false, AUJ=new Date();
+const jourDe=x=>{const m=String(x||"").match(/^(\d{4})-(\d{2})-(\d{2})/);return m?new Date(+m[1],m[2]-1,+m[3]):null};
+const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const dateFr=x=>{const d=x instanceof Date?x:jourDe(x);return d?d.toLocaleDateString("fr-FR",{day:"numeric",month:"short",year:"numeric"}):""};
 
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -271,6 +299,10 @@ function preparer(d,source){
   MODE=d.mode||"DÉMO";
   const jour=x=>{const m=String(x||"").match(/^(\d{4})-(\d{2})-(\d{2})/);return m?new Date(+m[1],m[2]-1,+m[3]):null};
   TOUTES=d.lignes.map(l=>Object.fromEntries(d.entetes.map((h,i)=>[h,l[i]])));
+  const P=d.planification;
+  AUJ=new Date();AUJ.setHours(0,0,0,0);
+  PLANS=P&&P.lignes?P.lignes.map(l=>Object.fromEntries(P.entetes.map((h,i)=>[h,l[i]]))):(MODE==="DÉMO"?planifDemo():[]);
+  PLANIF_LUE=!!P||MODE==="DÉMO";
   const nbCode={};TOUTES.forEach(f=>{const c=String(f.code_activite||"").trim().toLowerCase();f.cle=c;if(c)nbCode[c]=(nbCode[c]||0)+1});
   TOUTES.forEach(f=>{f.doublon=!!f.cle&&nbCode[f.cle]>1});
   FICHES=TOUTES.filter(f=>f.statut_validation!=="Non approuvée"&&!f.doublon);
@@ -282,6 +314,7 @@ function preparer(d,source){
   PER=[];for(let y=DEBUT.getFullYear(),m=DEBUT.getMonth();y<FIN.getFullYear()||(y===FIN.getFullYear()&&m<=FIN.getMonth());m===11?(y++,m=0):m++)
     PER.push({y,m,court:MOIS[m],lab:MOIS[m]+" "+y});
   TOUTES.forEach(f=>{const d=jour(f.date_activite);f.mois=d?PER.findIndex(p=>p.y===d.getFullYear()&&p.m===d.getMonth()):-1});
+  PLANS.forEach(p=>{const d=jour(p.date_prevue);p.jour=d;p.mois=d?PER.findIndex(x=>x.y===d.getFullYear()&&x.m===d.getMonth()):-1});
   const versObj=L=>Object.fromEntries((L||[]).map(r=>[r[0],r.slice(1,5).map(x=>typeof x==="number"?x:0)]));
   CIB_ORG=versObj(d.cibles_organisation); CIB_PROV=versObj(d.cibles_province);
   if(etat.de>=PER.length||etat.a>=PER.length||etat.a===etat.dernierA){etat.de=Math.min(etat.de,PER.length-1);etat.a=PER.length-1}
@@ -336,9 +369,12 @@ let sessionMdp=null;
 function selection(sauf){
   return FICHES.filter(f=>(!etat.appr||f.statut_validation==="Approuvée")&&f.mois>=etat.de&&f.mois<=etat.a&&FILTRES.every(k=>k===sauf||!etat.f[k]||f[k]===etat.f[k]));
 }
+function plansFiltres(sauf,sansPeriode){
+  return PLANS.filter(p=>(sansPeriode||(p.mois>=etat.de&&p.mois<=etat.a))&&FILTRES_P.every(k=>k===sauf||!etat.f[k]||p[k]===etat.f[k]));
+}
 function remplirFiltres(){
   document.querySelectorAll("[data-f]").forEach(s=>{
-    const k=s.dataset.f, v=[...new Set(selection(k).map(f=>f[k]).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"fr"));
+    const k=s.dataset.f, v=[...new Set(selection(k).map(f=>f[k]).concat(FILTRES_P.includes(k)?plansFiltres(k).map(p=>p[k]):[]).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"fr"));
     if(etat.f[k]&&!v.includes(etat.f[k]))v.unshift(etat.f[k]);
     s.innerHTML='<option value="">Tous</option>'+v.map(x=>`<option${x===etat.f[k]?" selected":""}>${esc(x)}</option>`).join("");
   });
@@ -372,6 +408,10 @@ const REF=[
   ["APC (couples-années de protection)","Protection contraceptive fournie, convertie en années","Quantité × facteur : préservatifs 1/120, COC 1/15, POP 1/12, Depo et Sayana 1/4, Jadelle 3,8, Implanon 2,5, collier 1,5","Méthode ; fiches complètes et partielles"],
   ["Audience radio estimée","Auditeurs estimés par émission radio, tous âges ; présentée à part","Valeur déclarée par fiche (formulaire v7, si canal = radio et estimation = oui) ; jamais additionnée","Organisation, province, date"],
   ["Zones de santé couvertes","Couples province / zone de santé distincts ayant au moins une activité","Nombre de couples distincts","Province"],
+  ["Activités planifiées","Activités saisies à l'avance dans le formulaire Kobo « Planification » (date prévue, titre, site, personnes impliquées)","Nombre de fiches de planification, par semaine de la date prévue (lundi à dimanche)","Organisation, province, zone de santé, semaine"],
+  ["Activités réalisées","Activités planifiées auxquelles au moins une fiche de sensibilisation se rattache (question « Activité planifiée correspondante », fiche v8)","Nombre d'activités planifiées ayant au moins une fiche retenue","Organisation, province, zone de santé, semaine"],
+  ["Activités planifiées non réalisées","Activités dont la date prévue est passée sans aucune fiche rattachée","Nombre d'activités planifiées échues sans fiche","Organisation, province, zone de santé, semaine"],
+  ["Taux de réalisation des activités planifiées","Part des activités échues qui ont été réalisées ; les activités à venir ne comptent pas","Réalisées ÷ (réalisées + planifiées non réalisées)","Organisation, province, zone de santé, semaine"],
   ["Taux de réalisation","Réalisé rapporté à la cible de la période filtrée","Réalisé ÷ (cible de la campagne × jours de la période ÷ jours de la campagne)","Organisation, province"]];
 
 function rendre(){
@@ -388,7 +428,7 @@ function rendre(){
   const demo=MODE==="DÉMO";
   $("#statut").className="statut"+(demo?" demo":"");
   $("#statut").innerHTML=`<b>${demo?"DONNÉES FICTIVES, DÉMONSTRATION":"SOURCE : KOBO, MISE À JOUR CHAQUE HEURE"}</b>${n(TOUTES.length)} fiches chargées · ${etat.appr?"fiches approuvées uniquement":"PROVISOIRE : inclut les fiches en attente ou non vérifiées"}`;
-  $("#pied").textContent="Tam Tam PF / 360° · version 1.3"+(demo?" · Les chiffres de démonstration ne sont pas des résultats officiels.":"");
+  $("#pied").textContent="Tam Tam PF / 360° · version 1.4"+(demo?" · Les chiffres de démonstration ne sont pas des résultats officiels.":"");
 
   // Cartes d'indicateurs avec cible
   const LAB=["Participations directes","Bénéficiaires PF (au moins une méthode)","Orientations SSAAJ","APC total"];
@@ -446,8 +486,85 @@ function rendre(){
   $("#t-geo").innerHTML=`<thead><tr><th>Province</th><th>Zone de santé</th><th class="num">Activités</th><th class="num">Participations</th><th class="num">Orientations</th><th class="num">Organisations</th></tr></thead><tbody>`
     +Object.values(geo).sort((a,b)=>a.p.localeCompare(b.p,"fr")||b.s-a.s).map(g=>`<tr><td>${esc(g.p)}</td><td>${esc(g.z)}</td><td class="num">${n(g.a)}</td><td class="num">${n(g.s)}</td><td class="num">${n(g.o)}</td><td class="num">${g.org.size}</td></tr>`).join("")+"</tbody>";
 
+  rendrePlanif();
   qualite();
   $("#t-ref").innerHTML="<thead><tr><th>Indicateur</th><th>Définition</th><th>Calcul</th><th>Désagrégations</th></tr></thead><tbody>"+REF.map(r=>"<tr>"+r.map(c=>`<td class="txt">${esc(c)}</td>`).join("")+"</tr>").join("")+"</tbody>";
+}
+
+// ---------- Planification ----------
+function planifDemo(){ // plans fictifs rattachés aux fiches de démonstration
+  let s=7;const rnd=()=>(s=(s*16807)%2147483647)/2147483647;
+  const dates=TOUTES.map(f=>jourDe(f.date_activite)).filter(Boolean);
+  const fin=new Date(Math.max(...dates));AUJ=new Date(fin.getTime()+864e5);
+  const TIT=["Causerie éducative PF","Animation en Fan Zone","Caravane de sensibilisation","Émission radio interactive","Visites des relais communautaires"];
+  const plans=[];let k=0;
+  const ajout=(f,d,lie)=>{const code="P-demo"+String(++k).padStart(3,"0");
+    plans.push({code,volet:f.volet,organisation:f.organisation,province:f.province,ville:f.ville,zone_sante:f.zone_sante,aire_sante:f.aire_sante,site:f.site,
+      date_prevue:iso(d),titre:TIT[k%TIT.length]+" (démo)",personnes:"Pairs éducateurs et superviseur (démo)",statut_validation:"Non vérifiée"});
+    if(lie)f.activite_planifiee=code};
+  TOUTES.forEach(f=>{const d=jourDe(f.date_activite);if(!d)return;
+    if(rnd()<.8)ajout(f,d,true);else f.activite_planifiee="non_planifiee";
+    if(rnd()<.2)ajout(f,new Date(d.getTime()+(2+Math.floor(rnd()*5))*864e5),false)});
+  for(let i=0;i<12;i++)ajout(TOUTES[Math.floor(rnd()*TOUTES.length)],new Date(AUJ.getTime()+Math.floor(rnd()*14)*864e5),false);
+  return plans;
+}
+function realisations(){ // code de l'activité planifiée -> nombre de fiches retenues qui s'y rattachent
+  const m=new Map();
+  FICHES.filter(f=>!etat.appr||f.statut_validation==="Approuvée").forEach(f=>{const c=String(f.activite_planifiee||"");if(c&&c!=="non_planifiee")m.set(c,(m.get(c)||0)+1)});
+  return m;
+}
+const statutP=(p,R)=>R.has(p.code)?"r":p.jour&&p.jour<AUJ?"n":"a";
+function bilan(L,R){const b={p:L.length,r:0,n:0,a:0};L.forEach(p=>b[statutP(p,R)]++);b.t=b.r+b.n?b.r/(b.r+b.n):null;return b}
+const lundi=d=>{const x=new Date(d);x.setDate(x.getDate()-((x.getDay()+6)%7));return x};
+const empile=b=>b.p?`<span class="empile" role="img" aria-label="${b.r} réalisées, ${b.n} non réalisées, ${b.a} à venir"><i class="r" style="width:${b.r/b.p*100}%"></i><i class="n" style="width:${b.n/b.p*100}%"></i></span>`:"";
+const colsB=b=>`<td class="num">${n(b.p)}</td><td class="num">${n(b.r)}</td><td class="num">${n(b.n)}</td><td class="num">${n(b.a)}</td><td>${b.t==null?'<span class="note">—</span>':`<span class="pct ${classe(b.t)}">${Math.round(b.t*100)} %</span>`}</td>`;
+const enteteB=t=>`<thead><tr><th>${t}</th><th class="num">Planifiées</th><th class="num">Réalisées</th><th class="num">Non réalisées</th><th class="num">À venir</th><th>Taux</th></tr></thead>`;
+function semaines(L,R){
+  const g={};L.filter(p=>p.jour).forEach(p=>{const l=lundi(p.jour),c=iso(l);(g[c]||(g[c]={l,L:[]})).L.push(p)});
+  return Object.values(g).sort((a,b)=>b.l-a.l).map(x=>{const fin=new Date(x.l.getTime()+6*864e5);return {lab:"Semaine du "+x.l.toLocaleDateString("fr-FR",{day:"numeric",month:"short"})+" au "+dateFr(fin),b:bilan(x.L,R),l:x.l}});
+}
+function tableGroupe(el,titre,L,R,cle){
+  const g={};L.forEach(p=>{const c=cle(p)||"Non précisé";(g[c]||(g[c]=[])).push(p)});
+  const lignes=Object.entries(g).map(([c,LL])=>[c,bilan(LL,R)]).sort((a,b)=>(a[1].t??2)-(b[1].t??2)||b[1].p-a[1].p);
+  $(el).innerHTML=lignes.length?enteteB(titre)+"<tbody>"+lignes.map(([c,b])=>`<tr><td>${esc(c)}</td>${colsB(b)}</tr>`).join("")+"</tbody>":'<tbody><tr><td class="note">Aucune activité planifiée pour ces filtres.</td></tr></tbody>';
+}
+function listeActivites(el,L,vide){
+  $(el).innerHTML=L.length?`<thead><tr><th>Date prévue</th><th>Organisation</th><th>Zone de santé</th><th>Activité</th><th>Site</th><th>Personnes impliquées</th><th>Code</th></tr></thead><tbody>`
+    +L.slice(0,200).map(p=>`<tr><td>${esc(dateFr(p.jour))}</td><td>${esc(p.organisation)}</td><td>${esc(p.zone_sante)}</td><td class="txt">${esc(p.titre)}</td><td class="txt">${esc(p.site)}</td><td class="txt">${esc(p.personnes)}</td><td>${esc(p.code)}</td></tr>`).join("")+"</tbody>"
+    +(L.length>200?`<caption class="note">200 premières sur ${L.length}.</caption>`:""):`<tbody><tr><td class="note">${vide}</td></tr></tbody>`;
+}
+function rendrePlanif(){
+  const R=realisations(), L=plansFiltres(), b=bilan(L,R);
+  const S=selection(), hors=S.filter(f=>f.activite_planifiee==="non_planifiee").length, sansLien=S.filter(f=>!f.activite_planifiee).length;
+  $("#planif-intro").textContent=!PLANIF_LUE?"La planification n'est pas encore reliée : ajoutez le secret KOBO_UID_PLANIF dans GitHub (voir le guide). Les chiffres apparaîtront au passage suivant du robot."
+    :"Selon la date prévue (semaines du lundi au dimanche). Une activité est réalisée dès qu'une fiche de sensibilisation la choisit ; elle est non réalisée si sa date est passée sans fiche. "
+     +(etat.appr?"Seules les fiches approuvées dans Kobo comptent comme réalisation.":"Mode provisoire : toutes les fiches non rejetées comptent.")
+     +(MODE==="DÉMO"?" Données fictives.":"");
+  const carte=(l,v,c)=>`<div class="card"><span class="lab">${l}</span><span class="val">${v}</span>${c?`<span class="cib">${c}</span>`:""}</div>`;
+  $("#kpis-planif").innerHTML=carte("Activités planifiées",n(b.p),`${new Set(L.map(p=>p.organisation)).size} organisation(s)`)
+    +carte("Activités réalisées",n(b.r),b.p?Math.round(b.r/b.p*100)+" % des planifiées":"")
+    +carte("Planifiées non réalisées",n(b.n),"Date passée, aucune fiche")
+    +`<div class="card"><span class="lab">Taux de réalisation</span><span class="val">${b.t==null?"—":Math.round(b.t*100)+" %"}</span>${b.t!=null?`<div class="jauge"><i style="width:${b.t*100}%"></i></div>`:""}<span class="cib">Réalisées ÷ activités échues</span></div>`
+    +carte("À venir",n(b.a),"Date prévue non encore passée")
+    +carte("Activités hors planification",n(hors),`Fiches « Activité non planifiée »${sansLien?` · ${n(sansLien)} fiche(s) sans réponse (formulaire avant la v8)`:""}`);
+  const W=semaines(L,R);
+  $("#t-semaines").innerHTML=W.length?`<thead><tr><th>Semaine</th><th class="num">Planifiées</th><th class="num">Réalisées</th><th class="num">Non réalisées</th><th class="num">À venir</th><th>Taux</th><th></th></tr></thead><tbody>`
+    +W.map(w=>`<tr><td>${esc(w.lab)}${w.l<=AUJ&&AUJ<new Date(w.l.getTime()+7*864e5)?' <span class="etat a">en cours</span>':""}</td>${colsB(w.b)}<td>${empile(w.b)}</td></tr>`).join("")+"</tbody>"
+    :'<tbody><tr><td class="note">Aucune activité planifiée pour ces filtres et cette période.</td></tr></tbody>';
+  tableGroupe("#t-planif-org","Organisation",L,R,p=>p.organisation);
+  tableGroupe("#t-planif-prov","Province",L,R,p=>p.province);
+  tableGroupe("#t-planif-zs","Zone de santé",L,R,p=>p.zone_sante?p.zone_sante+" ("+p.province+")":"");
+  listeActivites("#t-planif-nr",L.filter(p=>statutP(p,R)==="n").sort((a,b)=>b.jour-a.jour),"Aucune activité planifiée non réalisée.");
+  const fin=new Date(AUJ.getTime()+14*864e5);
+  listeActivites("#t-planif-av",plansFiltres(null,true).filter(p=>p.jour&&p.jour>=AUJ&&p.jour<fin&&!R.has(p.code)).sort((a,b)=>a.jour-b.jour),"Aucune activité prévue dans les 14 prochains jours.");
+}
+function exportPlanif(){
+  const R=realisations(), L=plansFiltres(), lignes=[["Source : "+MODE+" · "+$("#actifs").textContent],["Semaine","Planifiées","Réalisées","Planifiées non réalisées","À venir","Taux de réalisation"]];
+  semaines(L,R).forEach(w=>lignes.push([w.lab,w.b.p,w.b.r,w.b.n,w.b.a,w.b.t==null?"":Math.round(w.b.t*100)+" %"]));
+  lignes.push([],["Organisation","Planifiées","Réalisées","Planifiées non réalisées","À venir","Taux de réalisation"]);
+  const g={};L.forEach(p=>(g[p.organisation]||(g[p.organisation]=[])).push(p));
+  Object.keys(g).sort((a,b)=>a.localeCompare(b,"fr")).forEach(o=>{const b=bilan(g[o],R);lignes.push([o,b.p,b.r,b.n,b.a,b.t==null?"":Math.round(b.t*100)+" %"])});
+  return tsv(lignes);
 }
 
 function ageSexe(el,S,pref){
@@ -562,6 +679,7 @@ $("#btn-reinit").addEventListener("click",()=>{etat.f={};etat.de=0;etat.a=PER.le
 $("#btn-actualiser").addEventListener("click",()=>charger());
 $("#copier-org").addEventListener("click",()=>copier(exportOrg()));
 $("#copier-ind").addEventListener("click",()=>copier(exportInd()));
+$("#copier-planif").addEventListener("click",()=>{copier(exportPlanif());setTimeout(()=>$("#copie-planif").textContent=$("#copie-msg").textContent,300)});
 $("#btn-verrou").addEventListener("click",()=>{ecrire(CLE_MDP,null);ecrire(CLE_CACHE,null);sessionMdp=null;$("#mdp").value="";ecran("#ecran-mdp")});
 $("#form-mdp").addEventListener("submit",e=>{e.preventDefault();$("#mdp-err").textContent="";charger($("#mdp").value.trim())});
 $("#btn-verrou").hidden=!URL_DONNEES;

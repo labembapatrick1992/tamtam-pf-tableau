@@ -7,14 +7,18 @@ Lancé chaque heure par GitHub Actions (.github/workflows/donnees.yml) :
   2. remplace les codes des listes par leurs libellés, recalcule les totaux âge x sexe,
      les APC (facteurs de config/parametres.json : Jadelle 3,8, Implanon 2,5...) et les incohérences ;
   3. ajoute les cibles (config/cibles_organisation.csv, config/cibles_province.csv) ;
+  3 bis. lit le formulaire « Planification » (secret KOBO_UID_PLANIF) : les activités planifiées sont ajoutées
+     aux données, et la liste activites_planifiees.csv est déposée dans le projet de la fiche (puis redéployée),
+     pour que la question « Activité planifiée correspondante » propose les activités de chaque organisation ;
   4. compresse et chiffre le tout avec le mot de passe de l'équipe (secret TTPF_MOT_DE_PASSE),
      au même format que l'appli PAAF : donnees/donnees.enc.
 
 Le fichier n'est réécrit que si les données ont changé (donnees/empreinte.txt).
 Sans jeton Kobo (ou avec --demo), il chiffre les 180 fiches fictives de l'appli : utile pour tester.
 
-Variables d'environnement : KOBO_SERVER (défaut https://kf.kobotoolbox.org), KOBO_UID, KOBO_TOKEN, TTPF_MOT_DE_PASSE.
-Bibliothèque : pip install cryptography
+Variables d'environnement : KOBO_SERVER (défaut https://kf.kobotoolbox.org), KOBO_UID, KOBO_TOKEN, TTPF_MOT_DE_PASSE,
+KOBO_UID_PLANIF (facultatif : projet Kobo « Planification des activités »).
+Bibliothèques : pip install cryptography requests
 """
 import base64, csv, datetime as dt, hashlib, json, os, re, sys, urllib.request, zlib
 
@@ -33,8 +37,13 @@ GROUPES = [  # [préfixe du champ Kobo, libellé]
 ]
 METHODES_APC = ["preserv", "coc", "pop", "depo", "sayana", "jadelle", "implanon", "collier"]
 CHAMPS_TEXTE = ["volet", "organisation", "province", "ville", "zone_sante", "aire_sante", "site", "canal",
-                "canal_autre", "code_activite", "pair_educateur"]
+                "canal_autre", "code_activite", "pair_educateur", "activite_planifiee"]
 CHAMPS_RADIO = {"estimee": "radio_estimee", "audience": "radio_audience"}  # formulaire v7
+CSV_PLANIF = "activites_planifiees.csv"  # nom du fichier joint à la fiche v8 (select_one_from_file)
+NON_PLANIFIEE = "non_planifiee"
+JOURS_LISTE = 60  # la liste proposée dans la fiche garde les activités prévues depuis 60 jours au plus
+ENTETES_PLANIF = ["code", "volet", "organisation", "province", "ville", "zone_sante", "aire_sante", "site",
+                  "date_prevue", "titre", "personnes", "statut_validation", "date_soumission"]
 STATUTS = {"validation_status_approved": "Approuvée", "validation_status_not_approved": "Non approuvée",
            "validation_status_on_hold": "En attente"}
 
@@ -96,16 +105,96 @@ def lire_kobo(serveur, uid, jeton):
         page = appel(url, jeton)
         for s in page.get("results", []):
             f = {k.split("/")[-1]: v for k, v in s.items()}
+            f["_codes"] = dict(f)  # valeurs brutes (codes des listes), utiles pour la liste des activités planifiées
             for champ, liste in liste_du_champ.items():
                 if f.get(champ) is not None and f[champ] in libelles.get(liste, {}):
                     f[champ] = libelles[liste][f[champ]]
             vs = s.get("_validation_status") or {}
             f["statut_validation"] = STATUTS.get(vs.get("uid"), "Non vérifiée")
             f["id_soumission"] = s.get("_id")
+            f["rootUuid"] = s.get("meta/rootUuid") or s.get("_uuid")
             f["date_soumission"] = s.get("_submission_time", "")
             fiches.append(f)
         url = page.get("next")
-    return fiches
+    lie = any(str(q.get("type", "")).startswith("select_one_from_file") and CSV_PLANIF in str(q)
+              for q in contenu.get("survey", []))
+    return fiches, lie
+
+
+def code_planif(f):
+    """Code stable d'une activité planifiée : P- + 8 premiers caractères de l'identifiant Kobo d'origine
+    (le formulaire Planification affiche le même code à l'agent)."""
+    u = str(f.get("rootUuid") or f.get("_uuid") or f.get("instanceID") or "").replace("uuid:", "")
+    return "P-" + u[:8] if u else ""
+
+
+def construire_planif(plans):
+    lignes = []
+    for f in plans:
+        date = str(f.get("date_prevue") or "")[:10]
+        lignes.append([code_planif(f), f.get("volet") or "", f.get("organisation") or "", f.get("province") or "",
+                       f.get("ville") or "", f.get("zone_sante") or "", f.get("aire_sante") or "", f.get("site") or "",
+                       date if re.fullmatch(r"\d{4}-\d{2}-\d{2}", date) else "", f.get("titre_activite") or "",
+                       f.get("personnes_impliquees") or "", f.get("statut_validation"),
+                       str(f.get("date_soumission") or "")[:16]])
+    return lignes
+
+
+def csv_planif(plans, fiches):
+    """Contenu de activites_planifiees.csv : name, label + colonnes de filtre (codes Kobo)."""
+    import io
+    deja = {str(f.get("activite_planifiee") or "") for f in fiches}
+    limite = (dt.date.today() - dt.timedelta(days=JOURS_LISTE)).isoformat()
+    sortie = io.StringIO()
+    w = csv.writer(sortie, lineterminator="\n")
+    w.writerow(["name", "label", "volet", "organisation", "date_prevue", "province", "ville", "zone_sante"])
+    w.writerow([NON_PLANIFIEE, "Activité non planifiée (absente de la liste)", "", "", "", "", "", ""])
+    retenues = []
+    for f in plans:
+        c, b = code_planif(f), f["_codes"]
+        date = str(b.get("date_prevue") or "")[:10]
+        if not c or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", date) or date < limite:
+            continue
+        j, m, a = date[8:10], date[5:7], date[0:4]
+        lib = f"{j}/{m}/{a} · {f.get('titre_activite') or 'Sans titre'} · {f.get('site') or ''}".strip(" ·")
+        if c in deja:
+            lib += " (déjà rapportée)"
+        retenues.append([date, c, lib + f" [{c}]", b.get("volet") or "", b.get("organisation") or "",
+                         b.get("province") or "", b.get("ville") or "", b.get("zone_sante") or ""])
+    for r in sorted(retenues):
+        w.writerow(r[1:4] + [r[4], r[0]] + r[5:])
+    return sortie.getvalue()
+
+
+def publier_csv_kobo(serveur, uid, jeton, contenu):
+    """Remplace activites_planifiees.csv dans le projet de la fiche, puis redéploie (seulement s'il a changé)."""
+    import requests
+    base = f"{serveur.rstrip('/')}/api/v2/assets/{uid}"
+    h = {"Authorization": "Token " + jeton}
+    r = requests.get(base + "/files/?format=json&file_type=form_media", headers=h, timeout=60)
+    r.raise_for_status()
+    anciens = [x for x in r.json().get("results", []) if (x.get("metadata") or {}).get("filename") == CSV_PLANIF]
+    for x in anciens:
+        lien = x.get("content")
+        if lien and requests.get(lien, headers=h, timeout=60).content.decode("utf-8-sig") == contenu:
+            print("Liste des activités planifiées inchangée dans Kobo.")
+            return
+    for x in anciens:
+        requests.delete(f"{base}/files/{x['uid']}/", headers=h, timeout=60).raise_for_status()
+    r = requests.post(base + "/files/", headers=h, timeout=120,
+                      data={"file_type": "form_media", "description": "default",
+                            "metadata": json.dumps({"filename": CSV_PLANIF})},
+                      files={"content": (CSV_PLANIF, contenu.encode("utf-8"), "text/csv")})
+    r.raise_for_status()
+    actif = requests.get(base + "/?format=json", headers=h, timeout=60).json()
+    if actif.get("version_id") != actif.get("deployed_version_id"):
+        print("ATTENTION : la fiche a un brouillon non déployé dans Kobo. La nouvelle liste des activités planifiées "
+              "est déposée mais ne sera visible qu'après « Redéployer » dans Kobo.")
+        return
+    r = requests.patch(base + "/deployment/", headers=h, timeout=120,
+                       data={"version_id": actif["version_id"], "active": True})
+    r.raise_for_status()
+    print("Liste des activités planifiées mise à jour dans Kobo et fiche redéployée.")
 
 
 def construire(fiches, facteurs):
@@ -190,14 +279,32 @@ def main():
         if not uid:
             sys.exit("Identifiant du projet Kobo absent : secret KOBO_UID ou « kobo_uid » dans config/parametres.json.")
         serveur = os.environ.get("KOBO_SERVER") or p.get("serveur_kobo") or "https://kf.kobotoolbox.org"
-        fiches = lire_kobo(serveur, uid, jeton)
+        fiches, fiche_liee = lire_kobo(serveur, uid, jeton)
         if p.get("exclure_non_approuvees", True):
             fiches = [f for f in fiches if f["statut_validation"] != "Non approuvée"]
         entetes, lignes = construire(fiches, p["facteurs_apc"])
         mode = "Kobo"
+        uid_planif = os.environ.get("KOBO_UID_PLANIF", "") or p.get("kobo_uid_planif", "")
+        if uid_planif:
+            plans, _ = lire_kobo(serveur, uid_planif, jeton)
+            plans = [f for f in plans if f["statut_validation"] != "Non approuvée"]
+            planif = construire_planif(plans)
+            print(f"{len(planif)} activités planifiées lues.")
+            if fiche_liee:
+                try:
+                    publier_csv_kobo(serveur, uid, jeton, csv_planif(plans, fiches))
+                except Exception as e:  # la mise à jour du tableau de bord continue même si Kobo refuse
+                    print(f"ATTENTION : liste des activités planifiées non déposée dans Kobo ({e}).")
+            else:
+                print("La fiche déployée n'a pas encore la question « Activité planifiée » (v8) : liste non déposée.")
+        else:
+            planif = None
+            print("Secret KOBO_UID_PLANIF absent : planification non lue.")
     donnees = {"version": 1, "mode": mode, "debut": p["debut"], "fin": p["fin"], "entetes": entetes, "lignes": lignes,
                "cibles_organisation": lire_cibles("config/cibles_organisation.csv"),
                "cibles_province": lire_cibles("config/cibles_province.csv")}
+    if not demo and planif is not None:
+        donnees["planification"] = {"entetes": ENTETES_PLANIF, "lignes": planif}
     if demo:  # cibles fictives tant que les vraies ne sont pas saisies (même règle que l'ancien script)
         for cle, base in (("cibles_organisation", 3000), ("cibles_province", 9000)):
             if all(v is None for l in donnees[cle] for v in l[1:]):

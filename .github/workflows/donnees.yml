@@ -4,6 +4,7 @@
 #   KOBO_TOKEN         clé API Kobo (Kobo > Paramètres du compte > Sécurité)
 #   KOBO_UID           identifiant du projet Kobo (dans l'adresse …/#/forms/XXXX/summary)
 #   TTPF_MOT_DE_PASSE  mot de passe de l'équipe (8 caractères minimum), demandé par l'appli
+#   KOBO_UID_PLANIF    identifiant du projet Kobo « Planification des activités » (facultatif)
 # Sans KOBO_TOKEN, le robot publie les 180 fiches fictives (mode démonstration).
 name: Données Kobo vers l'appli
 
@@ -33,11 +34,12 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install "cryptography==44.0.0"
+      - run: pip install "cryptography==44.0.0" "requests==2.32.3"
       - name: Lire Kobo, calculer et chiffrer
         env:
           KOBO_TOKEN: ${{ secrets.KOBO_TOKEN }}
           KOBO_UID: ${{ secrets.KOBO_UID }}
+          KOBO_UID_PLANIF: ${{ secrets.KOBO_UID_PLANIF }}
           KOBO_SERVER: ${{ vars.KOBO_SERVER }}
           TTPF_MOT_DE_PASSE: ${{ secrets.TTPF_MOT_DE_PASSE }}
         run: python outils/kobo_vers_appli.py

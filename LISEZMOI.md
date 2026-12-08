@@ -17,6 +17,8 @@ Settings > Secrets and variables > Actions > **Secrets** > New repository secret
 - `KOBO_UID` : identifiant du projet Kobo (dans l'adresse `…/#/forms/XXXX/summary`, la partie XXXX) ;
 - `TTPF_MOT_DE_PASSE` : mot de passe de l'équipe, 8 caractères minimum.
 
+- `KOBO_UID_PLANIF` (facultatif) : identifiant du projet Kobo « Planification des activités ».
+
 Si votre compte Kobo est sur le serveur européen, ajoutez dans l'onglet **Variables** : `KOBO_SERVER` = `https://eu.kobotoolbox.org`.
 
 Puis Actions > « Données Kobo vers l'appli » > Run workflow. Sans `KOBO_TOKEN`, le robot publie les 180 fiches fictives (mode démonstration).
@@ -25,3 +27,10 @@ Puis Actions > « Données Kobo vers l'appli » > Run workflow. Sans `KOBO_TOKEN
 - Cibles et dates : modifier les fichiers du dossier `config/` directement sur GitHub (crayon ✎ puis Commit). Le robot repart tout seul.
 - Seules les fiches approuvées dans Kobo comptent par défaut (case à décocher dans les filtres de l'appli pour les chiffres provisoires). Les fiches « Non approuvée » sont toujours exclues.
 - L'APK est recompilé à chaque modification de l'appli (Actions > Compiler l'APK) ; le lien permanent : Releases > dernière version > Tam-Tam-PF.apk.
+
+## Planification des activités (version 1.4)
+- Formulaire Kobo **« Planification des activités »** (XLSForm `Planification_activites_TamTamPF_XLSForm_v1.xlsx`) : une fiche par activité prévue, avant qu'elle ait lieu (organisation, date prévue, titre, lieu jusqu'au site, personnes impliquées). Chaque activité reçoit un code `P-xxxxxxxx`.
+- La fiche de sensibilisation **v8** ajoute la question « Activité planifiée correspondante » (`select_one_from_file activites_planifiees.csv`), filtrée sur l'organisation et le volet, avec le choix « Activité non planifiée ».
+- Chaque heure, le robot lit le projet Planification (`KOBO_UID_PLANIF`), dépose la liste à jour `activites_planifiees.csv` dans le projet de la fiche puis la redéploie (seulement si la liste a changé). Si la fiche a un brouillon non déployé dans Kobo, la liste est déposée mais pas redéployée : le journal du robot le signale.
+- Onglet **Planification** de l'appli : activités planifiées, réalisées, planifiées non réalisées, à venir, taux de réalisation (réalisées ÷ échues), par semaine (lundi à dimanche, date prévue), par organisation, province et zone de santé. Une activité est réalisée dès qu'une fiche retenue la choisit ; non réalisée si sa date est passée sans fiche.
+- Les données de planification (dont les noms des personnes impliquées) restent dans le fichier chiffré ; la liste déposée dans Kobo ne contient que la date, le titre et le site.
