@@ -157,6 +157,7 @@ details.coller{font-size:.82rem;color:var(--muted)}
     <button role="tab" data-o="planif" aria-selected="false">Planification</button>
     <button role="tab" data-o="sens" aria-selected="false">Sensibilisation</button>
     <button role="tab" data-o="methodes" aria-selected="false">Contraception et APC</button>
+    <button role="tab" data-o="diag" aria-selected="false">Diagnostic</button>
     <button role="tab" data-o="couv" aria-selected="false">Orientations et couverture</button>
     <button role="tab" data-o="qualite" aria-selected="false">Qualité des données</button>
     <button role="tab" data-o="export" aria-selected="false">Indicateurs et export</button>
@@ -217,8 +218,24 @@ details.coller{font-size:.82rem;color:var(--muted)}
       <div class="panneau"><h2>Bénéficiaires par méthode</h2><div class="rows" id="offres"></div></div>
       <div class="panneau"><h2>APC par méthode</h2><div class="rows" id="apc"></div></div>
     </div>
+    <div class="panneau"><h2>Bénéficiaires par méthode, âge et sexe</h2><div class="scroll"><table id="t-offres-age"></table></div>
+      <p class="note">Sauf les préservatifs, les méthodes sont réservées aux filles et aux femmes (fiche v10) : leurs cases M ne sont plus saisies.</p></div>
     <div class="panneau"><h2>Quantités, unités et APC</h2><div class="scroll"><table id="t-apc"></table></div>
       <p class="note">Une fiche est « partielle » quand une quantité manque : ses APC calculables sont comptées, la quantité manquante n'est pas remplacée par zéro. Les implants sont convertis séparément : Jadelle 3,8 et Implanon 2,5 par implant posé.</p></div>
+  </section>
+
+  <section class="onglet" id="o-diag" hidden>
+    <div class="cards" id="kpis-diag"></div>
+    <div class="deux">
+      <div class="panneau"><h2>Tests de grossesse par âge</h2>
+        <div class="legend"><span><i class="sw" style="background:var(--c0)"></i>Féminin</span></div>
+        <div class="rows" id="diag-gross"></div></div>
+      <div class="panneau"><h2>Tests de syphilis par âge et sexe</h2>
+        <div class="legend"><span><i class="sw" style="background:var(--c0)"></i>Féminin</span><span><i class="sw" style="background:var(--c1)"></i>Masculin</span></div>
+        <div class="rows" id="diag-syph"></div></div>
+    </div>
+    <div class="panneau"><h2>Tests par organisation</h2><div class="scroll"><table id="t-diag-org"></table></div>
+      <p class="note">Personnes testées pendant les activités (fiche Kobo v10 et suivantes). Les fiches plus anciennes n'ont pas ce module : elles comptent pour 0.</p></div>
   </section>
 
   <section class="onglet" id="o-couv" hidden>
@@ -273,6 +290,8 @@ const THEMES=[["sens_esc","ESC et SSR"],["sens_pf","PF et méthodes modernes"],[
 const OFFRES=[["offre_preserv","Préservatifs"],["offre_implant","Implant"],["offre_coc","COC"],["offre_pop","POP"],["offre_depo","Depo-Provera"],["offre_sayana","Sayana Press"],["offre_jadelle","Jadelle"],["offre_collier","Collier du cycle"]];
 const APC=[["apc_preserv","Préservatifs"],["apc_coc","COC"],["apc_pop","POP"],["apc_depo","Depo-Provera"],["apc_sayana","Sayana Press"],["apc_jadelle","Jadelle"],["apc_implanon","Implanon"],["apc_collier","Collier du cycle"]];
 const AGES=[["1014","10-14 ans"],["1519","15-19 ans"],["2024","20-24 ans"]];
+const FEMININES=new Set(["offre_implant","offre_coc","offre_pop","offre_depo","offre_sayana","offre_jadelle","offre_collier","diag_grossesse"]);
+const DIAG=[["diag_grossesse","Tests de grossesse"],["diag_syphilis","Tests de syphilis"]];
 const FILTRES=["volet","organisation","province","ville","zone_sante","canal"];
 const FILTRES_P=["volet","organisation","province","ville","zone_sante"]; // la planification n'a pas de canal
 let PLANS=[], PLANIF_LUE=false, AUJ=new Date();
@@ -403,9 +422,11 @@ const dec=(v,k)=>(+v||0).toLocaleString("fr-FR",{maximumFractionDigits:k??1});
 const REF=[
   ["Activités retenues","Fiches Kobo comptées après exclusion des fiches non approuvées et des doublons de code d'activité","Nombre de fiches","Volet, organisation, province, zone de santé, canal, mois"],
   ["Participations directes","Personnes présentes aux activités de sensibilisation ; une personne peut être comptée à plusieurs activités","Somme des cases âge × sexe de la rubrique « Total personnes sensibilisées »","Âge (10-14, 15-19, 20-24), sexe, thème, canal"],
-  ["Bénéficiaires PF","Personnes ayant reçu au moins une méthode contraceptive pendant l'activité","Somme des cases âge × sexe « Total ayant reçu au moins une méthode »","Âge, sexe, méthode"],
+  ["Bénéficiaires PF","Personnes ayant reçu au moins une méthode contraceptive pendant l'activité","Somme des cases âge × sexe « Total ayant reçu au moins une méthode »","Âge, sexe, méthode (sauf préservatifs, méthodes en F seulement depuis la fiche v10)"],
   ["Orientations SSAAJ","Jeunes orientés vers un service de santé adapté aux adolescents et jeunes ; ce ne sont pas des consultations effectives","Somme des cases âge × sexe « Personnes orientées SSAAJ »","Âge, sexe"],
   ["APC (couples-années de protection)","Protection contraceptive fournie, convertie en années","Quantité × facteur : préservatifs 1/120, COC 1/15, POP 1/12, Depo et Sayana 1/4, Jadelle 3,8, Implanon 2,5, collier 1,5","Méthode ; fiches complètes et partielles"],
+  ["Tests de grossesse","Filles et femmes ayant fait un test de grossesse pendant l'activité (module Diagnostic, fiche v10)","Somme des cases F 10-14, 15-19, 20-24 « Test de grossesse »","Âge ; organisation, province"],
+  ["Tests de syphilis","Personnes ayant fait un test de syphilis pendant l'activité (module Diagnostic, fiche v10)","Somme des cases âge × sexe « Test de syphilis »","Âge, sexe ; organisation, province"],
   ["Audience radio estimée","Auditeurs estimés par émission radio, tous âges ; présentée à part","Valeur déclarée par fiche (formulaire v7, si canal = radio et estimation = oui) ; jamais additionnée","Organisation, province, date"],
   ["Zones de santé couvertes","Couples province / zone de santé distincts ayant au moins une activité","Nombre de couples distincts","Province"],
   ["Activités planifiées","Activités saisies à l'avance dans le formulaire Kobo « Planification » (date prévue, titre, site, personnes impliquées)","Nombre de fiches de planification, par semaine de la date prévue (lundi à dimanche)","Organisation, province, zone de santé, semaine"],
@@ -428,7 +449,7 @@ function rendre(){
   const demo=MODE==="DÉMO";
   $("#statut").className="statut"+(demo?" demo":"");
   $("#statut").innerHTML=`<b>${demo?"DONNÉES FICTIVES, DÉMONSTRATION":"SOURCE : KOBO, MISE À JOUR CHAQUE HEURE"}</b>${n(TOUTES.length)} fiches chargées · ${etat.appr?"fiches approuvées uniquement":"PROVISOIRE : inclut les fiches en attente ou non vérifiées"}`;
-  $("#pied").textContent="Tam Tam PF / 360° · version 1.4"+(demo?" · Les chiffres de démonstration ne sont pas des résultats officiels.":"");
+  $("#pied").textContent="Tam Tam PF / 360° · version 1.5"+(demo?" · Les chiffres de démonstration ne sont pas des résultats officiels.":"");
 
   // Cartes d'indicateurs avec cible
   const LAB=["Participations directes","Bénéficiaires PF (au moins une méthode)","Orientations SSAAJ","APC total"];
@@ -476,6 +497,20 @@ function rendre(){
   $("#t-apc").innerHTML=`<thead><tr><th>Méthode</th><th>Unité saisie</th><th class="num">Quantité</th><th class="num">Facteur</th><th class="num">APC</th><th class="num">Fiches sans quantité</th></tr></thead><tbody>`
     +APC.map(([k,l])=>{const m=k.slice(4),u=UNITES[m];return `<tr><td>${l}</td><td>${u[0]}</td><td class="num">${n(somme(S,"q_"+m))}</td><td class="num">${u[1]>=1?dec(u[1]):"1/"+Math.round(1/u[1])}</td><td class="num">${dec(somme(S,k))}</td><td class="num">${S.filter(f=>f["q_"+m]===""||f["q_"+m]==null).length}</td></tr>`}).join("")
     +`<tr><td><b>Total</b></td><td></td><td></td><td></td><td class="num"><b>${dec(somme(S,"apc_total"))}</b></td><td></td></tr></tbody>`;
+
+  const tabAge=(el,G)=>{$(el).innerHTML=`<thead><tr><th></th>${AGES.map(([,al])=>`<th class="num">F ${al}</th>`).join("")}${AGES.map(([,al])=>`<th class="num">M ${al}</th>`).join("")}<th class="num">Total</th></tr></thead><tbody>`
+    +G.map(([k,l])=>`<tr><td>${l}</td>${AGES.map(([a])=>`<td class="num">${n(somme(S,k+"_f"+a))}</td>`).join("")}${AGES.map(([a])=>`<td class="num">${FEMININES.has(k)&&!somme(S,k+"_m"+a)?"–":n(somme(S,k+"_m"+a))}</td>`).join("")}<td class="num"><b>${n(somme(S,k+"_total"))}</b></td></tr>`).join("")+"</tbody>"};
+  tabAge("#t-offres-age",[["offre_tot","Au moins une méthode"]].concat(OFFRES));
+
+  // Diagnostic
+  const sf=(k,x)=>AGES.reduce((t,[a])=>t+somme(S,k+"_"+x+a),0);
+  $("#kpis-diag").innerHTML=[["Tests de grossesse",somme(S,"diag_grossesse_total"),"Filles et femmes 10-24 ans"],["Tests de syphilis",somme(S,"diag_syphilis_total"),`${n(sf("diag_syphilis","f"))} F · ${n(sf("diag_syphilis","m"))} M`],["Activités avec au moins un test",S.filter(f=>(+f.diag_grossesse_total||0)+(+f.diag_syphilis_total||0)>0).length,"Sur "+S.length+" activités"]]
+    .map(([l,v,c])=>`<div class="card"><span class="lab">${l}</span><span class="val">${n(v)}</span><span class="cib">${c}</span></div>`).join("");
+  ageSexe("#diag-gross",S,"diag_grossesse",true);
+  ageSexe("#diag-syph",S,"diag_syphilis");
+  const dorg=[...new Set(S.map(f=>f.organisation))].map(o=>{const L=S.filter(f=>f.organisation===o);return [o,somme(L,"diag_grossesse_total"),AGES.reduce((t,[a])=>t+somme(L,"diag_syphilis_f"+a),0),AGES.reduce((t,[a])=>t+somme(L,"diag_syphilis_m"+a),0)]}).sort((a,b)=>(b[1]+b[2]+b[3])-(a[1]+a[2]+a[3])||a[0].localeCompare(b[0],"fr"));
+  $("#t-diag-org").innerHTML=`<thead><tr><th>Organisation</th><th class="num">Tests de grossesse</th><th class="num">Syphilis F</th><th class="num">Syphilis M</th><th class="num">Syphilis total</th></tr></thead><tbody>`
+    +dorg.map(([o,g,f,m])=>`<tr><td>${esc(o)}</td><td class="num">${n(g)}</td><td class="num">${n(f)}</td><td class="num">${n(m)}</td><td class="num">${n(f+m)}</td></tr>`).join("")+"</tbody>";
 
   // Orientations et couverture
   ageSexe("#orient-age",S,"orient_nb");
@@ -567,10 +602,10 @@ function exportPlanif(){
   return tsv(lignes);
 }
 
-function ageSexe(el,S,pref){
-  const as=AGES.map(([a,lab])=>[lab,somme(S,pref+"_f"+a),somme(S,pref+"_m"+a)]);
+function ageSexe(el,S,pref,fem){
+  const as=AGES.map(([a,lab])=>[lab,somme(S,pref+"_f"+a),fem?0:somme(S,pref+"_m"+a)]);
   const mx=Math.max(1,...as.flatMap(x=>[x[1],x[2]]));
-  $(el).innerHTML=as.map(([lab,f,m])=>`<div class="row" title="${lab} : ${n(f)} filles, ${n(m)} garçons"><span class="nm">${lab}</span><span class="track"><b style="width:${f/mx*100}%"></b><b class="f1" style="width:${m/mx*100}%"></b></span><span class="v">${n(f)}<br>${n(m)}</span></div>`).join("");
+  $(el).innerHTML=as.map(([lab,f,m])=>`<div class="row" title="${lab} : ${n(f)} filles${fem?"":", "+n(m)+" garçons"}"><span class="nm">${lab}</span><span class="track"><b style="width:${f/mx*100}%"></b>${fem?"":`<b class="f1" style="width:${m/mx*100}%"></b>`}</span><span class="v">${n(f)}${fem?"":"<br>"+n(m)}</span></div>`).join("");
 }
 
 function qualite(){
@@ -591,15 +626,15 @@ function tsv(lignes){return lignes.map(l=>l.map(c=>String(c??"").replace(/[\t\n]
 function exportOrg(){
   const S=selection(), meta=["Source : "+MODE,"Périmètre : "+(etat.appr?"approuvées":"provisoire"),$("#actifs").textContent];
   const orgs=[...new Set(S.map(f=>f.organisation))].sort((a,b)=>a.localeCompare(b,"fr"));
-  return tsv([[meta.join(" · ")],["Volet(s)","Organisation","Activités","Participations","Bénéficiaires PF","Orientations SSAAJ","APC"]]
-    .concat(orgs.map(o=>{const L=S.filter(f=>f.organisation===o);return [[...new Set(L.map(f=>f.volet))].join(" + "),o,L.length,somme(L,"sens_tot_total"),somme(L,"offre_tot_total"),somme(L,"orient_nb_total"),dec(somme(L,"apc_total"),2)]})));
+  return tsv([[meta.join(" · ")],["Volet(s)","Organisation","Activités","Participations","Bénéficiaires PF","Orientations SSAAJ","APC","Tests de grossesse","Tests de syphilis"]]
+    .concat(orgs.map(o=>{const L=S.filter(f=>f.organisation===o);return [[...new Set(L.map(f=>f.volet))].join(" + "),o,L.length,somme(L,"sens_tot_total"),somme(L,"offre_tot_total"),somme(L,"orient_nb_total"),dec(somme(L,"apc_total"),2),somme(L,"diag_grossesse_total"),somme(L,"diag_syphilis_total")]})));
 }
 function exportInd(){
   const S=selection(), lignes=[["Indicateur","Désagrégation","Valeur"]];
   lignes.push(["Activités retenues","",S.length]);
-  [["sens_tot","Participations directes"],["offre_tot","Bénéficiaires PF"],["orient_nb","Orientations SSAAJ"]].forEach(([p,l])=>{
+  [["sens_tot","Participations directes"],["offre_tot","Bénéficiaires PF"],["orient_nb","Orientations SSAAJ"]].concat(OFFRES.map(([k,l])=>[k,"Bénéficiaires "+l]),DIAG).forEach(([p,l])=>{
     lignes.push([l,"Total",somme(S,p+"_total")]);
-    AGES.forEach(([a,al])=>[["f","Féminin"],["m","Masculin"]].forEach(([x,xl])=>lignes.push([l,al+" · "+xl,somme(S,p+"_"+x+a)])));});
+    AGES.forEach(([a,al])=>[["f","Féminin"],["m","Masculin"]].forEach(([x,xl])=>{if(!(x==="m"&&FEMININES.has(p)&&!somme(S,p+"_m"+a)))lignes.push([l,al+" · "+xl,somme(S,p+"_"+x+a)])}));});
   THEMES.forEach(([k,l])=>lignes.push(["Participations par thème",l,somme(S,k+"_total")]));
   OFFRES.forEach(([k,l])=>lignes.push(["Bénéficiaires par méthode",l,somme(S,k+"_total")]));
   APC.forEach(([k,l])=>lignes.push(["APC",l,dec(somme(S,k),2)]));

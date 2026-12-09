@@ -34,7 +34,11 @@ GROUPES = [  # [préfixe du champ Kobo, libellé]
     ("offre_tot", "Total ayant reçu au moins une méthode"), ("offre_preserv", "Préservatifs"), ("offre_implant", "Implant"),
     ("offre_coc", "COC"), ("offre_pop", "POP"), ("offre_depo", "Depo-Provera"), ("offre_sayana", "Sayana Press"),
     ("offre_jadelle", "Jadelle"), ("offre_collier", "Collier du cycle"), ("orient_nb", "Personnes orientées SSAAJ"),
+    ("diag_grossesse", "Test de grossesse"), ("diag_syphilis", "Test de syphilis"),  # fiche v10 (module Diagnostic)
 ]
+# Fiche v10 : ces méthodes n'ont plus que les cases F (les colonnes M restent, à 0, pour les anciennes fiches)
+METHODES_FEMININES = ["offre_implant", "offre_coc", "offre_pop", "offre_depo", "offre_sayana", "offre_jadelle",
+                      "offre_collier", "diag_grossesse"]
 METHODES_APC = ["preserv", "coc", "pop", "depo", "sayana", "jadelle", "implanon", "collier"]
 CHAMPS_TEXTE = ["volet", "organisation", "province", "ville", "zone_sante", "aire_sante", "site", "canal",
                 "canal_autre", "code_activite", "pair_educateur", "activite_planifiee"]
@@ -242,6 +246,9 @@ def construire(fiches, facteurs):
                 alertes.append(lib + " > total sensibilisés")
             if g.startswith("offre_") and g != "offre_tot" and tot[g] > tot["offre_tot"]:
                 alertes.append(lib + " > total au moins 1 méthode")
+        for g, lib in GROUPES:
+            if g in METHODES_FEMININES and any(nombre(f.get(f"{g}_m{a}")) for a in AGES):
+                alertes.append(lib + " : cases M remplies (méthode féminine)")
         if not date:
             alertes.append("Date d'activité absente")
         est = f.get(CHAMPS_RADIO["estimee"])
