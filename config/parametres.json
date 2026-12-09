@@ -1,6 +1,6 @@
 {
   "_aide": "Modifier ici les dates de la campagne et les facteurs APC. Les cibles sont dans les fichiers cibles_*.csv.",
-  "debut": "2027-01-01",
+  "debut": "2026-12-01",
   "fin": "2027-12-31",
   "serveur_kobo": "https://kf.kobotoolbox.org",
   "kobo_uid": "",
