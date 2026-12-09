@@ -1,6 +1,6 @@
 // Service worker de la version web : garde l'appli (pas les données) pour l'ouvrir sans connexion.
 // Les données chiffrées restent lues sur le réseau, avec la copie de l'appli en secours.
-const CACHE = "ttpf-v2"; // changer ce nom force les appareils à reprendre tous les fichiers
+const CACHE = "ttpf-v3"; // changer ce nom force les appareils à reprendre tous les fichiers
 const FICHIERS = ["./", "index.html", "config.js", "manifest.webmanifest", "icones/icone-192.png", "icones/icone-512.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FICHIERS.map(f => new Request(f, { cache: "reload" })))).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== CACHE).map(x => caches.delete(x)))).then(() => self.clients.claim())); });
