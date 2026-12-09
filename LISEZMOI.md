@@ -34,3 +34,16 @@ Puis Actions > « Données Kobo vers l'appli » > Run workflow. Sans `KOBO_TOKEN
 - Chaque heure, le robot lit le projet Planification (`KOBO_UID_PLANIF`), dépose la liste à jour `activites_planifiees.csv` dans le projet de la fiche puis la redéploie (seulement si la liste a changé). Si la fiche a un brouillon non déployé dans Kobo, la liste est déposée mais pas redéployée : le journal du robot le signale.
 - Onglet **Planification** de l'appli : activités planifiées, réalisées, planifiées non réalisées, à venir, taux de réalisation (réalisées ÷ échues), par semaine (lundi à dimanche, date prévue), par organisation, province et zone de santé. Une activité est réalisée dès qu'une fiche retenue la choisit ; non réalisée si sa date est passée sans fiche.
 - Les données de planification (dont les noms des personnes impliquées) restent dans le fichier chiffré ; la liste déposée dans Kobo ne contient que la date, le titre et le site.
+
+## Mise à jour dès qu'une fiche arrive (Kobo > Services REST)
+Le passage « toutes les heures » de GitHub est souvent sauté. Kobo peut donc lancer le robot à chaque nouvelle soumission. Les approbations ne déclenchent rien : elles sont prises en compte au passage suivant.
+1. GitHub > photo de profil > Settings > Developer settings > Personal access tokens > **Fine-grained tokens** > Generate new token.
+   - Repository access : *Only select repositories* > `tamtam-pf-tableau`.
+   - Permissions > Repository permissions > **Contents : Read and write**. Rien d'autre.
+2. Dans **chaque** projet Kobo (fiche de sensibilisation et Planification) : Paramètres > Services REST > Enregistrer un service.
+   - URL : `https://api.github.com/repos/labembapatrick1992/tamtam-pf-tableau/dispatches`
+   - Type : JSON. Sécurité : aucune autorisation.
+   - Sélectionner un sous-ensemble de champs : `today` (aucune donnée de la fiche n'est envoyée à GitHub).
+   - En-têtes HTTP : `Authorization` = `Bearer <la clé>` ; `Accept` = `application/vnd.github+json`.
+   - Enveloppe personnalisée : `{"event_type": "kobo", "client_payload": {"f": %SUBMISSION%}}`
+3. Envoyez une fiche test : une exécution « repository_dispatch » apparaît dans Actions.

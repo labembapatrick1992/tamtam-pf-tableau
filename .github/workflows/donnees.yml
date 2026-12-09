@@ -12,6 +12,9 @@ on:
   schedule:
     - cron: "23 * * * *"
   workflow_dispatch:
+  # Déclenché par Kobo à chaque nouvelle fiche (Paramètres > Services REST, voir LISEZMOI.md).
+  repository_dispatch:
+    types: [kobo]
   push:
     branches: [main]
     paths:
