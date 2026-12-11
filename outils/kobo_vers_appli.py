@@ -35,10 +35,11 @@ GROUPES = [  # [préfixe du champ Kobo, libellé]
     ("offre_coc", "COC"), ("offre_pop", "POP"), ("offre_depo", "Depo-Provera"), ("offre_sayana", "Sayana Press"),
     ("offre_jadelle", "Jadelle"), ("offre_collier", "Collier du cycle"), ("orient_nb", "Personnes orientées SSAAJ"),
     ("diag_grossesse", "Test de grossesse"), ("diag_syphilis", "Test de syphilis"),  # fiche v10 (module Diagnostic)
+    ("diag_vih", "Test de VIH"), ("filles_meres", "Dont filles mères sensibilisées"),  # fiche v15 (engagements spécifiques)
 ]
 # Fiche v10 : ces méthodes n'ont plus que les cases F (les colonnes M restent, à 0, pour les anciennes fiches)
 METHODES_FEMININES = ["offre_implant", "offre_coc", "offre_pop", "offre_depo", "offre_sayana", "offre_jadelle",
-                      "offre_collier", "diag_grossesse"]
+                      "offre_collier", "diag_grossesse", "filles_meres"]
 METHODES_APC = ["preserv", "coc", "pop", "depo", "sayana", "jadelle", "implanon", "collier"]
 CHAMPS_TEXTE = ["volet", "organisation", "province", "ville", "zone_sante", "aire_sante", "site", "canal",
                 "canal_autre", "code_activite", "pair_educateur", "activite_planifiee"]
@@ -72,6 +73,28 @@ def lire_cibles(chemin):
                 x = x.strip().replace(" ", "").replace(" ", "").replace(",", ".")
                 valeurs.append(float(x) if re.fullmatch(r"\d+(\.\d+)?", x) else None)
             sortie.append([ligne[0].strip()] + valeurs)
+    return sortie
+
+
+def lire_engagements(chemin="config/engagements.csv"):
+    """Engagements spécifiques (hors canevas, jamais additionnés aux totaux).
+    CSV : organisation, volet, engagement, cible, source, realise_hors_kobo, remarque.
+    source = un total de la fiche Kobo (ex. diag_vih_total, filles_meres_total) ou « hors_kobo »
+    (le réalisé est alors saisi à la main dans realise_hors_kobo)."""
+    chemin = os.path.join(RACINE, chemin)
+    if not os.path.exists(chemin):
+        return []
+    def num(x):
+        x = (x or "").strip().replace(" ", "").replace("\u202f", "").replace(",", ".")
+        return float(x) if re.fullmatch(r"\d+(\.\d+)?", x) else None
+    sortie = []
+    with open(chemin, encoding="utf-8-sig", newline="") as fh:
+        for l in csv.DictReader(fh):
+            if not (l.get("organisation") or "").strip() or not (l.get("engagement") or "").strip():
+                continue
+            sortie.append([l["organisation"].strip(), (l.get("volet") or "").strip(), l["engagement"].strip(),
+                           num(l.get("cible")), (l.get("source") or "hors_kobo").strip() or "hors_kobo",
+                           num(l.get("realise_hors_kobo")), (l.get("remarque") or "").strip()])
     return sortie
 
 
@@ -244,6 +267,8 @@ def construire(fiches, facteurs):
         alertes = []
         if tot["orient_nb"] > tot["sens_tot"]:
             alertes.append("Orientés > sensibilisés")
+        if any((nombre(f.get(f"filles_meres_f{a}")) or 0) > (nombre(f.get(f"sens_tot_f{a}")) or 0) for a in AGES):
+            alertes.append("Filles mères > filles et femmes sensibilisées")
         if tot["offre_tot"] > tot["sens_tot"]:
             alertes.append("Au moins 1 méthode > sensibilisés")
         # Les 8 thématiques répartissent le total, case par case (fiche v12, demande du 11/12/2026).
@@ -324,7 +349,8 @@ def main():
             print("Secret KOBO_UID_PLANIF absent : planification non lue.")
     donnees = {"version": 1, "mode": mode, "debut": p["debut"], "fin": p["fin"], "entetes": entetes, "lignes": lignes,
                "cibles_organisation": lire_cibles("config/cibles_organisation.csv"),
-               "cibles_province": lire_cibles("config/cibles_province.csv")}
+               "cibles_province": lire_cibles("config/cibles_province.csv"),
+               "engagements": lire_engagements()}
     if not demo and planif is not None:
         donnees["planification"] = {"entetes": ENTETES_PLANIF, "lignes": planif}
     if demo:  # cibles fictives tant que les vraies ne sont pas saisies (même règle que l'ancien script)
