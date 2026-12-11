@@ -281,8 +281,8 @@ details.coller{font-size:.82rem;color:var(--muted)}
 {
 const MOIS=["Janv.","Févr.","Mars","Avr.","Mai","Juin","Juil.","Août","Sept.","Oct.","Nov.","Déc."];
 let PER=[], DEBUT=null, FIN=null, JOURS=1, MODE="DÉMO";
-const ORGS_DEMO=["CEICA Boma","Centre des jeunes de Matadi","Conseil provincial de la jeunesse du Maniema","Fondation Thalia Malko (FOTHAM)","Elikia na biso","Centre des jeunes Coulibaly Sidiki","BENGI NSANGAZI","ONG Les Ailes du Cœur","JEUVIS ASBL","RADC","CAERDI RDC","COSUS-AID","IJEFA","IYAFP-RDC"];
-const PROVS_DEMO=["Haut-Katanga","Kasaï-Central","Kinshasa","Kongo-Central","Maniema"];
+const ORGS_DEMO=["CEICA Boma","Centre des jeunes de Matadi","Conseil provincial de la jeunesse du Maniema","Fondation Thalia Malko (FOTHAM)","Elikia na biso","Centre des jeunes Coulibaly Sidiki","BENGI NSANGAZI","ONG Les Ailes du Cœur","JEUVIS ASBL","RADC","CAERDI RDC","COSUS-AID","IJEFA","IYAFP-RDC","CS/EICJ NTAMBUE SAINT BERNARD"];
+const PROVS_DEMO=["Haut-Katanga","Kasaï-Central","Kinshasa","Kongo-Central","Maniema","Sud-Kivu"];
 // Cibles fictives (même règle que le mode démo du script) : [sensibilisés, ≥1 méthode, orientés SSAAJ, APC]
 const cib=(b,i)=>[b+200*i,Math.round(b/4),Math.round(b/5),Math.round(b/6)];
 let CIB_ORG={}, CIB_PROV={};
@@ -319,6 +319,8 @@ function preparer(d,source){
   MODE=d.mode||"DÉMO";
   const jour=x=>{const m=String(x||"").match(/^(\d{4})-(\d{2})-(\d{2})/);return m?new Date(+m[1],m[2]-1,+m[3]):null};
   TOUTES=d.lignes.map(l=>Object.fromEntries(d.entetes.map((h,i)=>[h,l[i]])));
+  // Fiche v11 : la question Canal ne concerne que le volet Tam Tam PF
+  TOUTES.forEach(f=>{if(!f.canal&&/360/.test(String(f.volet||"")))f.canal="Sans canal (Campagne 360°)"});
   const P=d.planification;
   AUJ=new Date();AUJ.setHours(0,0,0,0);
   PLANS=P&&P.lignes?P.lignes.map(l=>Object.fromEntries(P.entetes.map((h,i)=>[h,l[i]]))):(MODE==="DÉMO"?planifDemo():[]);
@@ -356,7 +358,7 @@ function charger(mdp){
       d.lignes[30][col("orient_nb_total")]=d.lignes[30][col("sens_tot_total")]+12;d.lignes[30][col("nb_alertes")]=1;d.lignes[30][col("alertes")]="Orientés > sensibilisés";
       // cibles du scénario proposé (config/cibles_*.csv) : 3 120 / 470 / 310 / 160 par organisation
       d.cibles_organisation=ORGS_DEMO.map(o=>[o,3120,470,310,160]);
-      d.cibles_province=[["Haut-Katanga",6240,940,620,320],["Kasaï-Central",6240,940,620,320],["Kinshasa",12480,1880,1240,640],["Kongo-Central",12480,1880,1240,640],["Maniema",6240,940,620,320]];
+      d.cibles_province=[["Haut-Katanga",6240,940,620,320],["Kasaï-Central",9360,1410,930,480],["Kinshasa",12480,1880,1240,640],["Kongo-Central",12480,1880,1240,640],["Maniema",6240,940,620,320],["Sud-Kivu",null,null,null,null]];
       preparer(d,"demo")}).catch(()=>{ecran("#tableau");$("#lede").textContent="Impossible de charger les données de démonstration."});
     return;
   }
@@ -423,7 +425,7 @@ function barres(el,items,max,fmt){
 const UNITES={preserv:["Préservatifs distribués",1/120],coc:["Plaquettes de 28 comprimés",1/15],pop:["Plaquettes de 35 comprimés",1/12],depo:["Doses administrées",1/4],sayana:["Doses administrées",1/4],jadelle:["Implants posés",3.8],implanon:["Implants posés",2.5],collier:["Personnes ayant adopté la méthode",1.5]};
 const dec=(v,k)=>(+v||0).toLocaleString("fr-FR",{maximumFractionDigits:k??1});
 const REF=[
-  ["Activités retenues","Fiches Kobo comptées après exclusion des fiches non approuvées et des doublons de code d'activité","Nombre de fiches","Volet, organisation, province, zone de santé, canal, mois"],
+  ["Activités retenues","Fiches Kobo comptées après exclusion des fiches non approuvées et des doublons de code d'activité","Nombre de fiches","Volet, organisation, province, zone de santé, canal (Tam Tam PF seulement depuis la fiche v11), mois"],
   ["Participations directes","Personnes présentes aux activités de sensibilisation ; une personne peut être comptée à plusieurs activités","Somme des cases âge × sexe de la rubrique « Total personnes sensibilisées »","Âge (10-14, 15-19, 20-24), sexe, thème, canal"],
   ["Bénéficiaires PF","Personnes ayant reçu au moins une méthode contraceptive pendant l'activité","Somme des cases âge × sexe « Total ayant reçu au moins une méthode »","Âge, sexe, méthode (sauf préservatifs, méthodes en F seulement depuis la fiche v10)"],
   ["Orientations SSAAJ","Jeunes orientés vers un service de santé adapté aux adolescents et jeunes ; ce ne sont pas des consultations effectives","Somme des cases âge × sexe « Personnes orientées SSAAJ »","Âge, sexe"],
@@ -452,7 +454,7 @@ function rendre(){
   const demo=MODE==="DÉMO";
   $("#statut").className="statut"+(demo?" demo":"");
   $("#statut").innerHTML=`<b>${demo?"DONNÉES FICTIVES, DÉMONSTRATION":"SOURCE : KOBO, MISE À JOUR CHAQUE HEURE"}</b>${n(TOUTES.length)} fiches chargées · ${etat.appr?"fiches approuvées uniquement":"PROVISOIRE : inclut les fiches en attente ou non vérifiées"}`;
-  $("#pied").textContent="Tam Tam PF / 360° · version 1.5"+(demo?" · Les chiffres de démonstration ne sont pas des résultats officiels.":"");
+  $("#pied").textContent="Tam Tam PF / 360° · version 1.6"+(demo?" · Les chiffres de démonstration ne sont pas des résultats officiels.":"");
 
   // Cartes d'indicateurs avec cible
   const LAB=["Participations directes","Bénéficiaires PF (au moins une méthode)","Orientations SSAAJ","APC total"];

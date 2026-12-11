@@ -48,6 +48,9 @@ NON_PLANIFIEE = "non_planifiee"
 JOURS_LISTE = 60  # la liste proposée dans la fiche garde les activités prévues depuis 60 jours au plus
 ENTETES_PLANIF = ["code", "volet", "organisation", "province", "ville", "zone_sante", "aire_sante", "site",
                   "date_prevue", "titre", "personnes", "statut_validation", "date_soumission"]
+# Fiche v11 (11/12/2026) : Tshikaji n'est plus une ville mais une zone de santé de Kananga.
+# Les fiches plus anciennes qui ont choisi la « ville » Tshikaji sont rattachées à Kananga.
+VILLES_CORRIGEES = {"tshikaji": "Kananga"}
 STATUTS = {"validation_status_approved": "Approuvée", "validation_status_not_approved": "Non approuvée",
            "validation_status_on_hold": "En attente"}
 
@@ -113,6 +116,8 @@ def lire_kobo(serveur, uid, jeton):
             for champ, liste in liste_du_champ.items():
                 if f.get(champ) is not None and f[champ] in libelles.get(liste, {}):
                     f[champ] = libelles[liste][f[champ]]
+            if str(f["_codes"].get("ville") or "").lower() in VILLES_CORRIGEES:
+                f["ville"] = VILLES_CORRIGEES[str(f["_codes"]["ville"]).lower()]
             vs = s.get("_validation_status") or {}
             f["statut_validation"] = STATUTS.get(vs.get("uid"), "Non vérifiée")
             f["id_soumission"] = s.get("_id")
