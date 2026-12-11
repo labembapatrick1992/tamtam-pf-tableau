@@ -203,10 +203,12 @@ details.coller{font-size:.82rem;color:var(--muted)}
       <div class="panneau"><h2>Participations par âge et sexe</h2>
         <div class="legend"><span><i class="sw" style="background:var(--c0)"></i>Féminin</span><span><i class="sw" style="background:var(--c1)"></i>Masculin</span></div>
         <div class="rows" id="age-sexe"></div></div>
-      <div class="panneau"><h2>Thèmes abordés (part des participants)</h2><div class="rows" id="themes"></div></div>
+      <div class="panneau"><h2>Répartition par thématique (part du total)</h2><div class="rows" id="themes"></div></div>
     </div>
     <div class="panneau"><h2>Participations par canal</h2><div class="rows" id="canaux"></div>
       <p class="note">Les participations ne sont pas des personnes uniques : une même personne peut assister à plusieurs activités.</p></div>
+    <div class="panneau"><h2>Répartition par thématique, âge et sexe</h2><div class="scroll"><table id="t-themes-age"></table></div>
+      <p class="note">Chaque personne sensibilisée est comptée dans une seule thématique : dans chaque colonne, la somme des 8 thématiques est égale au total (fiche v12). Une ligne « Écart » apparaît si ce n'est pas le cas.</p></div>
     <div class="panneau radio"><h2>Audience radio estimée, à part des participations</h2>
       <p id="radio-resume"></p>
       <div class="scroll"><table id="t-radio"></table></div>
@@ -260,6 +262,7 @@ details.coller{font-size:.82rem;color:var(--muted)}
       <li>Les fiches « Non approuvée » dans Kobo sont toujours exclues. Avec la case « Uniquement les fiches approuvées », les fiches en attente ou non vérifiées le sont aussi.</li>
       <li>Toutes les fiches qui partagent un même code d'activité sont exclues jusqu'à ce que le doublon soit réglé dans Kobo.</li>
       <li>Les totaux sont recalculés à partir des cases âge × sexe ; une sous-rubrique supérieure à son total est signalée comme incohérence.</li>
+      <li>Dans chaque case âge × sexe, la somme des 8 thématiques doit être égale au total des personnes sensibilisées ; sinon la fiche est signalée.</li>
       <li>Une fiche sans date d'activité ou datée hors de la période de la campagne n'apparaît dans aucun mois.</li></ul></div>
   </section>
 
@@ -454,7 +457,7 @@ function rendre(){
   const demo=MODE==="DÉMO";
   $("#statut").className="statut"+(demo?" demo":"");
   $("#statut").innerHTML=`<b>${demo?"DONNÉES FICTIVES, DÉMONSTRATION":"SOURCE : KOBO, MISE À JOUR CHAQUE HEURE"}</b>${n(TOUTES.length)} fiches chargées · ${etat.appr?"fiches approuvées uniquement":"PROVISOIRE : inclut les fiches en attente ou non vérifiées"}`;
-  $("#pied").textContent="Tam Tam PF / 360° · version 1.6"+(demo?" · Les chiffres de démonstration ne sont pas des résultats officiels.":"");
+  $("#pied").textContent="Tam Tam PF / 360° · version 1.7"+(demo?" · Les chiffres de démonstration ne sont pas des résultats officiels.":"");
 
   // Cartes d'indicateurs avec cible
   const LAB=["Participations directes","Bénéficiaires PF (au moins une méthode)","Orientations SSAAJ","APC total"];
@@ -507,6 +510,9 @@ function rendre(){
   const tabAge=(el,G)=>{$(el).innerHTML=`<thead><tr><th></th>${AGES.map(([,al])=>`<th class="num">F ${al}</th>`).join("")}${AGES.map(([,al])=>`<th class="num">M ${al}</th>`).join("")}<th class="num">Total</th></tr></thead><tbody>`
     +G.map(([k,l])=>`<tr><td>${l}</td>${AGES.map(([a])=>`<td class="num">${n(somme(S,k+"_f"+a))}</td>`).join("")}${AGES.map(([a])=>`<td class="num">${FEMININES.has(k)&&!somme(S,k+"_m"+a)?"–":n(somme(S,k+"_m"+a))}</td>`).join("")}<td class="num"><b>${n(somme(S,k+"_total"))}</b></td></tr>`).join("")+"</tbody>"};
   tabAge("#t-offres-age",[["offre_tot","Au moins une méthode"]].concat(OFFRES));
+  tabAge("#t-themes-age",[["sens_tot","Total sensibilisés"]].concat(THEMES));
+  {const ec=k=>somme(S,"sens_tot"+k)-THEMES.reduce((t,[g])=>t+somme(S,g+k),0),cols=[..."fm"].flatMap(x=>AGES.map(([a])=>"_"+x+a));
+   if(cols.some(k=>ec(k))||ec("_total"))$("#t-themes-age tbody").insertAdjacentHTML("beforeend",`<tr><td><b>Écart (total − thématiques)</b></td>${cols.map(k=>`<td class="num">${n(ec(k))}</td>`).join("")}<td class="num"><b>${n(ec("_total"))}</b></td></tr>`)}
 
   // Diagnostic
   const sf=(k,x)=>AGES.reduce((t,[a])=>t+somme(S,k+"_"+x+a),0);
@@ -621,7 +627,7 @@ function qualite(){
     ["Non approuvées (exclues)",T.filter(f=>f.statut_validation==="Non approuvée").length,""],
     ["Doublons de code d'activité (exclus)",T.filter(f=>f.doublon).length,"Toutes les occurrences"],["Sans code d'activité",T.filter(f=>!f.cle).length,""],
     ["Date absente ou hors campagne",T.filter(hors).length,""],["APC partielles",T.filter(f=>f.apc_statut==="Partiel").length,"Une quantité manque"],
-    ["Incohérences numériques",T.filter(f=>f.nb_alertes>0).length,"Sous-total supérieur au total"]];
+    ["Incohérences numériques",T.filter(f=>f.nb_alertes>0).length,"Sous-total > total ou thématiques ≠ total"]];
   $("#kpis-q").innerHTML=cartes.map(([l,v,c])=>`<div class="card"><span class="lab">${l}</span><span class="val">${n(v)}</span>${c?`<span class="cib">${c}</span>`:""}</div>`).join("");
   const L=T.map(f=>{const p=[];if(f.statut_validation==="Non approuvée")p.push("Non approuvée");if(f.doublon)p.push("Doublon du code "+f.code_activite);if(!f.cle)p.push("Code d'activité absent");if(hors(f))p.push("Date absente ou hors campagne");if(f.apc_statut==="Partiel")p.push("APC partielle");if(f.nb_alertes>0)p.push(f.alertes);return [f,p]}).filter(x=>x[1].length);
   $("#t-alertes").innerHTML=L.length?`<thead><tr><th>Fiche</th><th>Date</th><th>Organisation</th><th>Zone de santé</th><th>Statut Kobo</th><th>À vérifier</th></tr></thead><tbody>${L.slice(0,300).map(([f,p])=>`<tr><td>${esc(f.id_soumission)}</td><td>${esc(f.date_activite)}</td><td>${esc(f.organisation)}</td><td>${esc(f.zone_sante)}</td><td>${esc(f.statut_validation)}</td><td class="txt">${esc(p.join(" ; "))}</td></tr>`).join("")}</tbody>`+(L.length>300?`<caption class="note">300 premières fiches sur ${L.length}.</caption>`:"")

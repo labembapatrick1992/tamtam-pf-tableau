@@ -246,6 +246,16 @@ def construire(fiches, facteurs):
             alertes.append("Orientés > sensibilisés")
         if tot["offre_tot"] > tot["sens_tot"]:
             alertes.append("Au moins 1 méthode > sensibilisés")
+        # Les 8 thématiques répartissent le total, case par case (fiche v12, demande du 11/12/2026).
+        ecarts = []
+        for a in AGES:
+            for sx in SEXES:
+                tt = nombre(f.get(f"sens_tot_{sx}{a}")) or 0
+                st = sum(nombre(f.get(f"{g}_{sx}{a}")) or 0 for g, _ in GROUPES if g.startswith("sens_") and g != "sens_tot")
+                if st != tt:
+                    ecarts.append(f"{a[:2]}-{a[2:]} {sx.upper()}")
+        if ecarts:
+            alertes.append("Somme des thématiques ≠ total sensibilisés (" + ", ".join(ecarts) + ")")
         for g, lib in GROUPES:
             if g.startswith("sens_") and g != "sens_tot" and tot[g] > tot["sens_tot"]:
                 alertes.append(lib + " > total sensibilisés")
