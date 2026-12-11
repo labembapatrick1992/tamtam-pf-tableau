@@ -55,6 +55,12 @@ Puis Actions > « Données Kobo vers l'appli » > Run workflow. Sans `KOBO_TOKEN
 - Robot : alerte « Somme des thématiques ≠ total sensibilisés (cases) » ; elle signale aussi les anciennes fiches remplies avec l'ancienne règle.
 - Appli : tableau « Répartition par thématique, âge et sexe » dans l'onglet Sensibilisation, avec une ligne Écart si besoin.
 
+## Code de l'activité = code de planification (version 1.8, fiche Kobo v13)
+
+- Choix de Laps (11/12/2026) : toute activité doit être planifiée. La fiche v13 n'offre plus « Activité non planifiée » et `code_activite` reprend, en lecture seule, le code P-xxxxxxxx de l'activité choisie (`calculation = ${activite_planifiee}`). Le format SIGLE-AAAAMMJJ-NN est abandonné.
+- Les noms de champs ne changent pas : le robot et l'appli fonctionnent sans modification. Le robot garde la ligne « non planifiée » dans le CSV pour les fiches v12 encore installées ; la v13 la filtre.
+- Deux fiches pour la même activité planifiée ont le même code : elles sont traitées comme des doublons.
+
 ## Mise à jour dès qu'une fiche arrive (Kobo > Services REST)
 Le passage « toutes les heures » de GitHub est souvent sauté. Kobo peut donc lancer le robot à chaque nouvelle soumission. Les approbations ne déclenchent rien : elles sont prises en compte au passage suivant.
 1. GitHub > photo de profil > Settings > Developer settings > Personal access tokens > **Fine-grained tokens** > Generate new token.

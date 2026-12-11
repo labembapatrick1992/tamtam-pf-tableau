@@ -457,7 +457,7 @@ function rendre(){
   const demo=MODE==="DÉMO";
   $("#statut").className="statut"+(demo?" demo":"");
   $("#statut").innerHTML=`<b>${demo?"DONNÉES FICTIVES, DÉMONSTRATION":"SOURCE : KOBO, MISE À JOUR CHAQUE HEURE"}</b>${n(TOUTES.length)} fiches chargées · ${etat.appr?"fiches approuvées uniquement":"PROVISOIRE : inclut les fiches en attente ou non vérifiées"}`;
-  $("#pied").textContent="Tam Tam PF / 360° · version 1.7"+(demo?" · Les chiffres de démonstration ne sont pas des résultats officiels.":"");
+  $("#pied").textContent="Tam Tam PF / 360° · version 1.8"+(demo?" · Les chiffres de démonstration ne sont pas des résultats officiels.":"");
 
   // Cartes d'indicateurs avec cible
   const LAB=["Participations directes","Bénéficiaires PF (au moins une méthode)","Orientations SSAAJ","APC total"];
@@ -593,7 +593,7 @@ function rendrePlanif(){
     +carte("Planifiées non réalisées",n(b.n),"Date passée, aucune fiche")
     +`<div class="card"><span class="lab">Taux de réalisation</span><span class="val">${b.t==null?"—":Math.round(b.t*100)+" %"}</span>${b.t!=null?`<div class="jauge"><i style="width:${b.t*100}%"></i></div>`:""}<span class="cib">Réalisées ÷ activités échues</span></div>`
     +carte("À venir",n(b.a),"Date prévue non encore passée")
-    +carte("Activités hors planification",n(hors),`Fiches « Activité non planifiée »${sansLien?` · ${n(sansLien)} fiche(s) sans réponse (formulaire avant la v8)`:""}`);
+    +carte("Activités hors planification",n(hors),`Fiches « Activité non planifiée » (avant la fiche v13)${sansLien?` · ${n(sansLien)} fiche(s) sans réponse (formulaire avant la v8)`:""}`);
   const W=semaines(L,R);
   $("#t-semaines").innerHTML=W.length?`<thead><tr><th>Semaine</th><th class="num">Planifiées</th><th class="num">Réalisées</th><th class="num">Non réalisées</th><th class="num">À venir</th><th>Taux</th><th></th></tr></thead><tbody>`
     +W.map(w=>`<tr><td>${esc(w.lab)}${w.l<=AUJ&&AUJ<new Date(w.l.getTime()+7*864e5)?' <span class="etat a">en cours</span>':""}</td>${colsB(w.b)}<td>${empile(w.b)}</td></tr>`).join("")+"</tbody>"
