@@ -1,0 +1,5 @@
+organisation,volet,engagement,cible,source,realise_hors_kobo,remarque
+IJEFA,Campagne 360°,Dépistés VIH,360,diag_vih_total,,Exemple : mesuré par la fiche Kobo (module Diagnostic)
+IJEFA,Campagne 360°,Dépistés IST (syphilis),90,diag_syphilis_total,,Exemple : le test de syphilis sert de mesure IST
+Centre des jeunes de Matadi,Tam Tam PF,Filles mères sensibilisées,460,filles_meres_total,,Exemple : « dont filles mères » de la fiche v15
+COSUS-AID,Campagne 360°,Jeunes touchés par le numérique,10000,hors_kobo,2500,Exemple : réalisé saisi à la main chaque mois

@@ -67,6 +67,12 @@ Puis Actions > « Données Kobo vers l'appli » > Run workflow. Sans `KOBO_TOKEN
 - Robot : `AGES` gagne `25p` ; les fiches antérieures à la v14 comptent 0 dans cette tranche. Appli : colonne « 25 ans et + » partout où il y a une répartition par âge.
 - Nouvelle organisation **AHDDIC** (volet Tam Tam PF, filtrée par volet seulement).
 
+## Engagements spécifiques, test de VIH et filles mères (version 2.0, fiche Kobo v15)
+
+- Choix de Laps (11/12/2026) : les cibles hors canevas (numérique de COSUS, dépistages IST/VIH, filles mères…) sont suivies à part, sous « Engagements spécifiques » (onglet Synthèse), et ne s'ajoutent jamais aux totaux ni aux taux.
+- Fichier `config/engagements.csv` : `organisation, volet, engagement, cible, source, realise_hors_kobo, remarque`. `source` = un total de la fiche (ex. `diag_vih_total`, `diag_syphilis_total`, `filles_meres_total`) ou `hors_kobo` ; dans ce cas le réalisé se saisit à la main dans `realise_hors_kobo` et la cible reste annuelle. Modèle : `config/engagements_exemple.csv` (lignes fictives, non lues).
+- Fiche v15 : test de VIH (âge × sexe) dans le module Diagnostic, et « dont filles mères » (F, ≤ filles sensibilisées de la même tranche) après le total des sensibilisés. Robot : groupes `diag_vih` et `filles_meres`, alerte si filles mères > sensibilisées.
+
 ## Mise à jour dès qu'une fiche arrive (Kobo > Services REST)
 Le passage « toutes les heures » de GitHub est souvent sauté. Kobo peut donc lancer le robot à chaque nouvelle soumission. Les approbations ne déclenchent rien : elles sont prises en compte au passage suivant.
 1. GitHub > photo de profil > Settings > Developer settings > Personal access tokens > **Fine-grained tokens** > Generate new token.

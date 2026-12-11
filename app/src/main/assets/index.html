@@ -176,6 +176,9 @@ details.coller{font-size:.82rem;color:var(--muted)}
       <div class="panneau"><h2>Activités par canal</h2><div class="rows" id="act-canal"></div></div>
       <div class="panneau"><h2>Alertes</h2><div id="alertes-vue"></div></div>
     </div>
+    <div class="panneau" id="p-engag"><h2>Engagements spécifiques</h2>
+      <p class="note">Cibles hors canevas propres à une organisation (dépistage VIH, filles mères, numérique…). Elles sont affichées à part et ne s'ajoutent jamais aux totaux ni aux taux ci-dessus. Cible au prorata de la période filtrée.</p>
+      <div class="scroll"><table id="t-engag"></table></div></div>
     <div class="panneau"><h2>Réalisations et taux par organisation</h2><p class="note note-cible">Cible au prorata de la période filtrée.</p>
       <div class="scroll"><table id="t-orgs"></table></div></div>
   </section>
@@ -237,6 +240,9 @@ details.coller{font-size:.82rem;color:var(--muted)}
         <div class="legend"><span><i class="sw" style="background:var(--c0)"></i>Féminin</span><span><i class="sw" style="background:var(--c1)"></i>Masculin</span></div>
         <div class="rows" id="diag-syph"></div></div>
     </div>
+    <div class="panneau"><h2>Tests de VIH par âge et sexe</h2>
+      <div class="legend"><span><i class="sw" style="background:var(--c0)"></i>Féminin</span><span><i class="sw" style="background:var(--c1)"></i>Masculin</span></div>
+      <div class="rows" id="diag-vih"></div><p class="note">Dépistage du VIH : fiche Kobo v15 et suivantes ; les fiches plus anciennes comptent pour 0.</p></div>
     <div class="panneau"><h2>Tests par organisation</h2><div class="scroll"><table id="t-diag-org"></table></div>
       <p class="note">Personnes testées pendant les activités (fiche Kobo v10 et suivantes). Les fiches plus anciennes n'ont pas ce module : elles comptent pour 0.</p></div>
   </section>
@@ -288,7 +294,7 @@ const ORGS_DEMO=["CEICA Boma","Centre des jeunes de Matadi","Conseil provincial 
 const PROVS_DEMO=["Haut-Katanga","Kasaï-Central","Kinshasa","Kongo-Central","Maniema","Sud-Kivu"];
 // Cibles fictives (même règle que le mode démo du script) : [sensibilisés, ≥1 méthode, orientés SSAAJ, APC]
 const cib=(b,i)=>[b+200*i,Math.round(b/4),Math.round(b/5),Math.round(b/6)];
-let CIB_ORG={}, CIB_PROV={};
+let CIB_ORG={}, CIB_PROV={}, ENGAG=[];
 const IND=[["sens_tot_total","Participations"],["offre_tot_total","Bénéficiaires PF"],["orient_nb_total","Orientations SSAAJ"],["apc_total","APC"]];
 const THEMES=[["sens_esc","ESC et SSR"],["sens_pf","PF et méthodes modernes"],["sens_ist","IST"],["sens_vih","VIH"],["sens_acces","Accès aux services"],["sens_consent","Consentement libre"],["sens_peas","PEAS, violences"],["sens_plainte","Canaux de plainte"]];
 const OFFRES=[["offre_preserv","Préservatifs"],["offre_implant","Implant"],["offre_coc","COC"],["offre_pop","POP"],["offre_depo","Depo-Provera"],["offre_sayana","Sayana Press"],["offre_jadelle","Jadelle"],["offre_collier","Collier du cycle"]];
@@ -341,7 +347,7 @@ function preparer(d,source){
   TOUTES.forEach(f=>{const d=jour(f.date_activite);f.mois=d?PER.findIndex(p=>p.y===d.getFullYear()&&p.m===d.getMonth()):-1});
   PLANS.forEach(p=>{const d=jour(p.date_prevue);p.jour=d;p.mois=d?PER.findIndex(x=>x.y===d.getFullYear()&&x.m===d.getMonth()):-1});
   const versObj=L=>Object.fromEntries((L||[]).map(r=>[r[0],r.slice(1,5).map(x=>typeof x==="number"?x:0)]));
-  CIB_ORG=versObj(d.cibles_organisation); CIB_PROV=versObj(d.cibles_province);
+  CIB_ORG=versObj(d.cibles_organisation); CIB_PROV=versObj(d.cibles_province); ENGAG=Array.isArray(d.engagements)?d.engagements:[];
   if(etat.de>=PER.length||etat.a>=PER.length||etat.a===etat.dernierA){etat.de=Math.min(etat.de,PER.length-1);etat.a=PER.length-1}
   etat.dernierA=PER.length-1;
   
@@ -361,6 +367,7 @@ function charger(mdp){
       d.lignes[30][col("orient_nb_total")]=d.lignes[30][col("sens_tot_total")]+12;d.lignes[30][col("nb_alertes")]=1;d.lignes[30][col("alertes")]="Orientés > sensibilisés";
       // cibles du scénario proposé (config/cibles_*.csv) : 3 120 / 470 / 310 / 160 par organisation
       d.cibles_organisation=ORGS_DEMO.map(o=>[o,3120,470,310,160]);
+      d.engagements=[["IJEFA","Campagne 360°","Dépistés VIH",360,"diag_vih_total",null,"Exemple fictif"],["Centre des jeunes de Matadi","Tam Tam PF","Filles mères sensibilisées",460,"filles_meres_total",null,"Exemple fictif"],["COSUS-AID","Campagne 360°","Jeunes touchés par le numérique",10000,"hors_kobo",2500,"Exemple fictif : réalisé saisi à la main"]];
       d.cibles_province=[["Haut-Katanga",6240,940,620,320],["Kasaï-Central",9360,1410,930,480],["Kinshasa",12480,1880,1240,640],["Kongo-Central",12480,1880,1240,640],["Maniema",6240,940,620,320],["Sud-Kivu",null,null,null,null]];
       preparer(d,"demo")}).catch(()=>{ecran("#tableau");$("#lede").textContent="Impossible de charger les données de démonstration."});
     return;
@@ -457,7 +464,7 @@ function rendre(){
   const demo=MODE==="DÉMO";
   $("#statut").className="statut"+(demo?" demo":"");
   $("#statut").innerHTML=`<b>${demo?"DONNÉES FICTIVES, DÉMONSTRATION":"SOURCE : KOBO, MISE À JOUR CHAQUE HEURE"}</b>${n(TOUTES.length)} fiches chargées · ${etat.appr?"fiches approuvées uniquement":"PROVISOIRE : inclut les fiches en attente ou non vérifiées"}`;
-  $("#pied").textContent="Tam Tam PF / 360° · version 1.9"+(demo?" · Les chiffres de démonstration ne sont pas des résultats officiels.":"");
+  $("#pied").textContent="Tam Tam PF / 360° · version 2.0"+(demo?" · Les chiffres de démonstration ne sont pas des résultats officiels.":"");
 
   // Cartes d'indicateurs avec cible
   const LAB=["Participations directes","Bénéficiaires PF (au moins une méthode)","Orientations SSAAJ","APC total"];
@@ -483,6 +490,7 @@ function rendre(){
   barres("#act-canal",Object.entries(nbCanal).sort((a,b)=>b[1]-a[1]),0,v=>n(v)+" act.");
   noteCibles();
   tableTaux("#t-orgs","Organisation","organisation",CIB_ORG,S);
+  engagements(S);
 
   // Sensibilisation
   ageSexe("#age-sexe",S,"sens_tot");
@@ -516,13 +524,14 @@ function rendre(){
 
   // Diagnostic
   const sf=(k,x)=>AGES.reduce((t,[a])=>t+somme(S,k+"_"+x+a),0);
-  $("#kpis-diag").innerHTML=[["Tests de grossesse",somme(S,"diag_grossesse_total"),"Filles et femmes 10-24 ans"],["Tests de syphilis",somme(S,"diag_syphilis_total"),`${n(sf("diag_syphilis","f"))} F · ${n(sf("diag_syphilis","m"))} M`],["Activités avec au moins un test",S.filter(f=>(+f.diag_grossesse_total||0)+(+f.diag_syphilis_total||0)>0).length,"Sur "+S.length+" activités"]]
+  $("#kpis-diag").innerHTML=[["Tests de grossesse",somme(S,"diag_grossesse_total"),"Filles et femmes"],["Tests de syphilis",somme(S,"diag_syphilis_total"),`${n(sf("diag_syphilis","f"))} F · ${n(sf("diag_syphilis","m"))} M`],["Tests de VIH",somme(S,"diag_vih_total"),`${n(sf("diag_vih","f"))} F · ${n(sf("diag_vih","m"))} M`],["Activités avec au moins un test",S.filter(f=>(+f.diag_grossesse_total||0)+(+f.diag_syphilis_total||0)+(+f.diag_vih_total||0)>0).length,"Sur "+S.length+" activités"]]
     .map(([l,v,c])=>`<div class="card"><span class="lab">${l}</span><span class="val">${n(v)}</span><span class="cib">${c}</span></div>`).join("");
   ageSexe("#diag-gross",S,"diag_grossesse",true);
   ageSexe("#diag-syph",S,"diag_syphilis");
-  const dorg=[...new Set(S.map(f=>f.organisation))].map(o=>{const L=S.filter(f=>f.organisation===o);return [o,somme(L,"diag_grossesse_total"),AGES.reduce((t,[a])=>t+somme(L,"diag_syphilis_f"+a),0),AGES.reduce((t,[a])=>t+somme(L,"diag_syphilis_m"+a),0)]}).sort((a,b)=>(b[1]+b[2]+b[3])-(a[1]+a[2]+a[3])||a[0].localeCompare(b[0],"fr"));
-  $("#t-diag-org").innerHTML=`<thead><tr><th>Organisation</th><th class="num">Tests de grossesse</th><th class="num">Syphilis F</th><th class="num">Syphilis M</th><th class="num">Syphilis total</th></tr></thead><tbody>`
-    +dorg.map(([o,g,f,m])=>`<tr><td>${esc(o)}</td><td class="num">${n(g)}</td><td class="num">${n(f)}</td><td class="num">${n(m)}</td><td class="num">${n(f+m)}</td></tr>`).join("")+"</tbody>";
+  ageSexe("#diag-vih",S,"diag_vih");
+  const dorg=[...new Set(S.map(f=>f.organisation))].map(o=>{const L=S.filter(f=>f.organisation===o);return [o,somme(L,"diag_grossesse_total"),AGES.reduce((t,[a])=>t+somme(L,"diag_syphilis_f"+a),0),AGES.reduce((t,[a])=>t+somme(L,"diag_syphilis_m"+a),0),somme(L,"diag_vih_total")]}).sort((a,b)=>(b[1]+b[2]+b[3])-(a[1]+a[2]+a[3])||a[0].localeCompare(b[0],"fr"));
+  $("#t-diag-org").innerHTML=`<thead><tr><th>Organisation</th><th class="num">Tests de grossesse</th><th class="num">Syphilis F</th><th class="num">Syphilis M</th><th class="num">Syphilis total</th><th class="num">VIH</th></tr></thead><tbody>`
+    +dorg.map(([o,g,f,m,v])=>`<tr><td>${esc(o)}</td><td class="num">${n(g)}</td><td class="num">${n(f)}</td><td class="num">${n(m)}</td><td class="num">${n(f+m)}</td><td class="num">${n(v)}</td></tr>`).join("")+"</tbody>";
 
   // Orientations et couverture
   ageSexe("#orient-age",S,"orient_nb");
@@ -673,6 +682,18 @@ function tableTaux(el,titre,k,CIB,S){
   lignes.sort((a,b)=>(b[1][0][1]??-1)-(a[1][0][1]??-1));
   $(el).innerHTML=`<thead><tr><th>${titre}</th>${IND.map(x=>`<th class="num">${x[1]}</th><th>Taux</th>`).join("")}</tr></thead><tbody>`+
     lignes.map(([c,v])=>`<tr><td>${esc(c)}</td>${v.map(([x,t])=>`<td class="num">${n(x)}</td><td>${pastille(t)}</td>`).join("")}</tr>`).join("")+"</tbody>";
+}
+
+// Engagements spécifiques (config/engagements.csv) : [organisation, volet, engagement, cible, source, réalisé hors Kobo, remarque]
+function engagements(S){
+  const p=prorata(), nv=x=>String(x||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]/g,"");
+  const L=ENGAG.filter(e=>(!etat.f.organisation||e[0]===etat.f.organisation)&&(!etat.f.volet||!e[1]||nv(etat.f.volet).includes(nv(e[1]))));
+  $("#p-engag").hidden=!L.length;
+  $("#t-engag").innerHTML=L.length?`<thead><tr><th>Organisation</th><th>Engagement</th><th class="num">Cible (période)</th><th class="num">Réalisé</th><th>Taux</th><th>Mesure</th></tr></thead><tbody>`
+    +L.map(([o,v,lib,cib,src,man,rq])=>{const kobo=src&&src!=="hors_kobo";
+      const F=S.filter(f=>f.organisation===o&&(!v||nv(f.volet).includes(nv(v))));
+      const real=kobo?somme(F,src):man, c=cib!=null?cib*(kobo?p:1):null;
+      return `<tr><td>${esc(o)}</td><td>${esc(lib)}${rq?`<br><span class="note">${esc(rq)}</span>`:""}</td><td class="num">${c!=null?n(Math.round(c)):"–"}</td><td class="num">${real!=null?n(real):"–"}</td><td>${real!=null&&c?pastille(real/c):"–"}</td><td>${kobo?"Fiche Kobo":"Suivi hors Kobo (réalisé saisi à la main, cible annuelle)"}</td></tr>`}).join("")+"</tbody>":"";
 }
 
 function alertes(S,el){
