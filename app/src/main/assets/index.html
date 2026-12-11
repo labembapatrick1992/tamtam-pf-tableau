@@ -284,7 +284,7 @@ details.coller{font-size:.82rem;color:var(--muted)}
 {
 const MOIS=["Janv.","Févr.","Mars","Avr.","Mai","Juin","Juil.","Août","Sept.","Oct.","Nov.","Déc."];
 let PER=[], DEBUT=null, FIN=null, JOURS=1, MODE="DÉMO";
-const ORGS_DEMO=["CEICA Boma","Centre des jeunes de Matadi","Conseil provincial de la jeunesse du Maniema","Fondation Thalia Malko (FOTHAM)","Elikia na biso","Centre des jeunes Coulibaly Sidiki","BENGI NSANGAZI","ONG Les Ailes du Cœur","JEUVIS ASBL","RADC","CAERDI RDC","COSUS-AID","IJEFA","IYAFP-RDC","CS/EICJ NTAMBUE SAINT BERNARD"];
+const ORGS_DEMO=["CEICA Boma","Centre des jeunes de Matadi","Conseil provincial de la jeunesse du Maniema","Fondation Thalia Malko (FOTHAM)","Elikia na biso","Centre des jeunes Coulibaly Sidiki","BENGI NSANGAZI","ONG Les Ailes du Cœur","JEUVIS ASBL","RADC","CAERDI RDC","COSUS-AID","IJEFA","IYAFP-RDC","CS/EICJ NTAMBUE SAINT BERNARD","AHDDIC"];
 const PROVS_DEMO=["Haut-Katanga","Kasaï-Central","Kinshasa","Kongo-Central","Maniema","Sud-Kivu"];
 // Cibles fictives (même règle que le mode démo du script) : [sensibilisés, ≥1 méthode, orientés SSAAJ, APC]
 const cib=(b,i)=>[b+200*i,Math.round(b/4),Math.round(b/5),Math.round(b/6)];
@@ -293,7 +293,7 @@ const IND=[["sens_tot_total","Participations"],["offre_tot_total","Bénéficiair
 const THEMES=[["sens_esc","ESC et SSR"],["sens_pf","PF et méthodes modernes"],["sens_ist","IST"],["sens_vih","VIH"],["sens_acces","Accès aux services"],["sens_consent","Consentement libre"],["sens_peas","PEAS, violences"],["sens_plainte","Canaux de plainte"]];
 const OFFRES=[["offre_preserv","Préservatifs"],["offre_implant","Implant"],["offre_coc","COC"],["offre_pop","POP"],["offre_depo","Depo-Provera"],["offre_sayana","Sayana Press"],["offre_jadelle","Jadelle"],["offre_collier","Collier du cycle"]];
 const APC=[["apc_preserv","Préservatifs"],["apc_coc","COC"],["apc_pop","POP"],["apc_depo","Depo-Provera"],["apc_sayana","Sayana Press"],["apc_jadelle","Jadelle"],["apc_implanon","Implanon"],["apc_collier","Collier du cycle"]];
-const AGES=[["1014","10-14 ans"],["1519","15-19 ans"],["2024","20-24 ans"]];
+const AGES=[["1014","10-14 ans"],["1519","15-19 ans"],["2024","20-24 ans"],["25p","25 ans et +"]];
 const FEMININES=new Set(["offre_implant","offre_coc","offre_pop","offre_depo","offre_sayana","offre_jadelle","offre_collier","diag_grossesse"]);
 const DIAG=[["diag_grossesse","Tests de grossesse"],["diag_syphilis","Tests de syphilis"]];
 const FILTRES=["volet","organisation","province","ville","zone_sante","canal"];
@@ -429,11 +429,11 @@ const UNITES={preserv:["Préservatifs distribués",1/120],coc:["Plaquettes de 28
 const dec=(v,k)=>(+v||0).toLocaleString("fr-FR",{maximumFractionDigits:k??1});
 const REF=[
   ["Activités retenues","Fiches Kobo comptées après exclusion des fiches non approuvées et des doublons de code d'activité","Nombre de fiches","Volet, organisation, province, zone de santé, canal (Tam Tam PF seulement depuis la fiche v11), mois"],
-  ["Participations directes","Personnes présentes aux activités de sensibilisation ; une personne peut être comptée à plusieurs activités","Somme des cases âge × sexe de la rubrique « Total personnes sensibilisées »","Âge (10-14, 15-19, 20-24), sexe, thème, canal"],
+  ["Participations directes","Personnes présentes aux activités de sensibilisation ; une personne peut être comptée à plusieurs activités","Somme des cases âge × sexe de la rubrique « Total personnes sensibilisées »","Âge (10-14, 15-19, 20-24, 25 ans et + depuis la fiche v14), sexe, thème, canal"],
   ["Bénéficiaires PF","Personnes ayant reçu au moins une méthode contraceptive pendant l'activité","Somme des cases âge × sexe « Total ayant reçu au moins une méthode »","Âge, sexe, méthode (sauf préservatifs, méthodes en F seulement depuis la fiche v10)"],
   ["Orientations SSAAJ","Jeunes orientés vers un service de santé adapté aux adolescents et jeunes ; ce ne sont pas des consultations effectives","Somme des cases âge × sexe « Personnes orientées SSAAJ »","Âge, sexe"],
   ["APC (couples-années de protection)","Protection contraceptive fournie, convertie en années","Quantité × facteur : préservatifs 1/120, COC 1/15, POP 1/12, Depo et Sayana 1/4, Jadelle 3,8, Implanon 2,5, collier 1,5","Méthode ; fiches complètes et partielles"],
-  ["Tests de grossesse","Filles et femmes ayant fait un test de grossesse pendant l'activité (module Diagnostic, fiche v10)","Somme des cases F 10-14, 15-19, 20-24 « Test de grossesse »","Âge ; organisation, province"],
+  ["Tests de grossesse","Filles et femmes ayant fait un test de grossesse pendant l'activité (module Diagnostic, fiche v10)","Somme des cases F 10-14, 15-19, 20-24 et 25 ans et + « Test de grossesse »","Âge ; organisation, province"],
   ["Tests de syphilis","Personnes ayant fait un test de syphilis pendant l'activité (module Diagnostic, fiche v10)","Somme des cases âge × sexe « Test de syphilis »","Âge, sexe ; organisation, province"],
   ["Audience radio estimée","Auditeurs estimés par émission radio, tous âges ; présentée à part","Valeur déclarée par fiche (formulaire v7, si canal = radio et estimation = oui) ; jamais additionnée","Organisation, province, date"],
   ["Zones de santé couvertes","Couples province / zone de santé distincts ayant au moins une activité","Nombre de couples distincts","Province"],
@@ -457,7 +457,7 @@ function rendre(){
   const demo=MODE==="DÉMO";
   $("#statut").className="statut"+(demo?" demo":"");
   $("#statut").innerHTML=`<b>${demo?"DONNÉES FICTIVES, DÉMONSTRATION":"SOURCE : KOBO, MISE À JOUR CHAQUE HEURE"}</b>${n(TOUTES.length)} fiches chargées · ${etat.appr?"fiches approuvées uniquement":"PROVISOIRE : inclut les fiches en attente ou non vérifiées"}`;
-  $("#pied").textContent="Tam Tam PF / 360° · version 1.8"+(demo?" · Les chiffres de démonstration ne sont pas des résultats officiels.":"");
+  $("#pied").textContent="Tam Tam PF / 360° · version 1.9"+(demo?" · Les chiffres de démonstration ne sont pas des résultats officiels.":"");
 
   // Cartes d'indicateurs avec cible
   const LAB=["Participations directes","Bénéficiaires PF (au moins une méthode)","Orientations SSAAJ","APC total"];

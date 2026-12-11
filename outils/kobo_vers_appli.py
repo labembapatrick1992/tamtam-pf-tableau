@@ -25,7 +25,7 @@ import base64, csv, datetime as dt, hashlib, json, os, re, sys, urllib.request, 
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ITERATIONS = 200_000
 
-AGES = ["1014", "1519", "2024"]
+AGES = ["1014", "1519", "2024", "25p"]  # 25p = 25 ans et plus (fiche v14)
 SEXES = ["f", "m"]
 GROUPES = [  # [préfixe du champ Kobo, libellé]
     ("sens_tot", "Total personnes sensibilisées"), ("sens_esc", "ESC et SSR"), ("sens_pf", "PF et méthodes modernes"),
@@ -253,7 +253,7 @@ def construire(fiches, facteurs):
                 tt = nombre(f.get(f"sens_tot_{sx}{a}")) or 0
                 st = sum(nombre(f.get(f"{g}_{sx}{a}")) or 0 for g, _ in GROUPES if g.startswith("sens_") and g != "sens_tot")
                 if st != tt:
-                    ecarts.append(f"{a[:2]}-{a[2:]} {sx.upper()}")
+                    ecarts.append(("25+" if a == "25p" else f"{a[:2]}-{a[2:]}") + f" {sx.upper()}")
         if ecarts:
             alertes.append("Somme des thématiques ≠ total sensibilisés (" + ", ".join(ecarts) + ")")
         for g, lib in GROUPES:
