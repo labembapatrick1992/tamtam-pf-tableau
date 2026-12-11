@@ -61,6 +61,12 @@ Puis Actions > « Données Kobo vers l'appli » > Run workflow. Sans `KOBO_TOKEN
 - Les noms de champs ne changent pas : le robot et l'appli fonctionnent sans modification. Le robot garde la ligne « non planifiée » dans le CSV pour les fiches v12 encore installées ; la v13 la filtre.
 - Deux fiches pour la même activité planifiée ont le même code : elles sont traitées comme des doublons.
 
+## Tranche 25 ans et plus et organisation AHDDIC (version 1.9, fiche Kobo v14, Planification v4)
+
+- Choix de Laps (11/12/2026) : tranche **25 ans et plus** (suffixe `25p`) ajoutée après 20–24 ans dans tous les tableaux âge × sexe, avec les mêmes sexes que 20–24 (F seulement pour les méthodes féminines et le test de grossesse). Les tranches existantes ne changent pas.
+- Robot : `AGES` gagne `25p` ; les fiches antérieures à la v14 comptent 0 dans cette tranche. Appli : colonne « 25 ans et + » partout où il y a une répartition par âge.
+- Nouvelle organisation **AHDDIC** (volet Tam Tam PF, filtrée par volet seulement).
+
 ## Mise à jour dès qu'une fiche arrive (Kobo > Services REST)
 Le passage « toutes les heures » de GitHub est souvent sauté. Kobo peut donc lancer le robot à chaque nouvelle soumission. Les approbations ne déclenchent rien : elles sont prises en compte au passage suivant.
 1. GitHub > photo de profil > Settings > Developer settings > Personal access tokens > **Fine-grained tokens** > Generate new token.
