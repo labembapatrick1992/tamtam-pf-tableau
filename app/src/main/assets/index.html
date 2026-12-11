@@ -281,8 +281,8 @@ details.coller{font-size:.82rem;color:var(--muted)}
 {
 const MOIS=["Janv.","Févr.","Mars","Avr.","Mai","Juin","Juil.","Août","Sept.","Oct.","Nov.","Déc."];
 let PER=[], DEBUT=null, FIN=null, JOURS=1, MODE="DÉMO";
-const ORGS_DEMO=["CEICA Boma","Centre des jeunes de Matadi","Conseil provincial de la jeunesse du Maniema","Fondation Thalia Malko (FOTHAM)","Elikia na biso","Centre des jeunes Coulibaly Sidiki","BENGI NSANGAZI","ONG Les Ailes du Cœur","JEUVIS ASBL","RADC","CAERDI RDC","COSUS-AID","IJEFA","IYAFP-RDC"];
-const PROVS_DEMO=["Haut-Katanga","Kasaï-Central","Kinshasa","Kongo-Central","Maniema"];
+const ORGS_DEMO=["CEICA Boma","Centre des jeunes de Matadi","Conseil provincial de la jeunesse du Maniema","Fondation Thalia Malko (FOTHAM)","Elikia na biso","Centre des jeunes Coulibaly Sidiki","BENGI NSANGAZI","ONG Les Ailes du Cœur","JEUVIS ASBL","RADC","CAERDI RDC","COSUS-AID","IJEFA","IYAFP-RDC","CS/EICJ NTAMBUE SAINT BERNARD"];
+const PROVS_DEMO=["Haut-Katanga","Kasaï-Central","Kinshasa","Kongo-Central","Maniema","Sud-Kivu"];
 // Cibles fictives (même règle que le mode démo du script) : [sensibilisés, ≥1 méthode, orientés SSAAJ, APC]
 const cib=(b,i)=>[b+200*i,Math.round(b/4),Math.round(b/5),Math.round(b/6)];
 let CIB_ORG={}, CIB_PROV={};
@@ -356,7 +356,7 @@ function charger(mdp){
       d.lignes[30][col("orient_nb_total")]=d.lignes[30][col("sens_tot_total")]+12;d.lignes[30][col("nb_alertes")]=1;d.lignes[30][col("alertes")]="Orientés > sensibilisés";
       // cibles du scénario proposé (config/cibles_*.csv) : 3 120 / 470 / 310 / 160 par organisation
       d.cibles_organisation=ORGS_DEMO.map(o=>[o,3120,470,310,160]);
-      d.cibles_province=[["Haut-Katanga",6240,940,620,320],["Kasaï-Central",6240,940,620,320],["Kinshasa",12480,1880,1240,640],["Kongo-Central",12480,1880,1240,640],["Maniema",6240,940,620,320]];
+      d.cibles_province=[["Haut-Katanga",6240,940,620,320],["Kasaï-Central",9360,1410,930,480],["Kinshasa",12480,1880,1240,640],["Kongo-Central",12480,1880,1240,640],["Maniema",6240,940,620,320],["Sud-Kivu",null,null,null,null]];
       preparer(d,"demo")}).catch(()=>{ecran("#tableau");$("#lede").textContent="Impossible de charger les données de démonstration."});
     return;
   }
@@ -452,7 +452,7 @@ function rendre(){
   const demo=MODE==="DÉMO";
   $("#statut").className="statut"+(demo?" demo":"");
   $("#statut").innerHTML=`<b>${demo?"DONNÉES FICTIVES, DÉMONSTRATION":"SOURCE : KOBO, MISE À JOUR CHAQUE HEURE"}</b>${n(TOUTES.length)} fiches chargées · ${etat.appr?"fiches approuvées uniquement":"PROVISOIRE : inclut les fiches en attente ou non vérifiées"}`;
-  $("#pied").textContent="Tam Tam PF / 360° · version 1.5"+(demo?" · Les chiffres de démonstration ne sont pas des résultats officiels.":"");
+  $("#pied").textContent="Tam Tam PF / 360° · version 1.6"+(demo?" · Les chiffres de démonstration ne sont pas des résultats officiels.":"");
 
   // Cartes d'indicateurs avec cible
   const LAB=["Participations directes","Bénéficiaires PF (au moins une méthode)","Orientations SSAAJ","APC total"];

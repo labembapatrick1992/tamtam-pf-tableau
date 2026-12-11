@@ -42,6 +42,11 @@ Puis Actions > « Données Kobo vers l'appli » > Run workflow. Sans `KOBO_TOKEN
 - Robot : colonnes `diag_*` ajoutées ; une case M remplie pour une méthode féminine (anciennes fiches) est signalée dans Qualité des données.
 - Appli : onglet **Diagnostic** (totaux, âge × sexe, par organisation), tableau « Bénéficiaires par méthode, âge et sexe », tests dans les exports.
 
+## Sud-Kivu et Tshikaji (version 1.6, fiche Kobo v11, Planification v2)
+- Demande de la hiérarchie (11/12/2026). Province **Sud-Kivu** : villes Uvira (ZS Uvira) et Bukavu (ZS Ibanda, Kadutu, Bagira). Nouvelle organisation **CS/EICJ NTAMBUE SAINT BERNARD** (sigle NTAMBUE).
+- **Tshikaji** n'est plus une ville : c'est une zone de santé de Kananga. Le robot rattache à Kananga les fiches plus anciennes qui avaient choisi la « ville » Tshikaji (`VILLES_CORRIGEES`).
+- Cibles provisoires : la nouvelle organisation reçoit la cible type (Kasaï-Central passe à 3 organisations) ; Sud-Kivu reste sans cible tant qu'aucune organisation n'y est rattachée.
+
 ## Mise à jour dès qu'une fiche arrive (Kobo > Services REST)
 Le passage « toutes les heures » de GitHub est souvent sauté. Kobo peut donc lancer le robot à chaque nouvelle soumission. Les approbations ne déclenchent rien : elles sont prises en compte au passage suivant.
 1. GitHub > photo de profil > Settings > Developer settings > Personal access tokens > **Fine-grained tokens** > Generate new token.
