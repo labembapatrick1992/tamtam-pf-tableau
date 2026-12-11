@@ -48,6 +48,13 @@ Puis Actions > « Données Kobo vers l'appli » > Run workflow. Sans `KOBO_TOKEN
 - La question **Canal** ne concerne plus que le volet Tam Tam PF (choix de Laps) : dans l'appli, les activités Campagne 360° sans canal sont regroupées sous « Sans canal (Campagne 360°) ».
 - Cibles provisoires : la nouvelle organisation reçoit la cible type (Kasaï-Central passe à 3 organisations) ; Sud-Kivu reste sans cible tant qu'aucune organisation n'y est rattachée.
 
+## Thématiques = répartition du total (version 1.7, fiche Kobo v12)
+
+- Dans chaque case âge × sexe, les 8 thématiques se partagent le total des personnes sensibilisées : chaque personne est comptée dans une seule thématique (demande du 11/12/2026).
+- Fiche Kobo v12 : « Reste à répartir » affiché avant la dernière thématique, et la fiche ne peut pas être envoyée tant que la somme n'est pas égale au total.
+- Robot : alerte « Somme des thématiques ≠ total sensibilisés (cases) » ; elle signale aussi les anciennes fiches remplies avec l'ancienne règle.
+- Appli : tableau « Répartition par thématique, âge et sexe » dans l'onglet Sensibilisation, avec une ligne Écart si besoin.
+
 ## Mise à jour dès qu'une fiche arrive (Kobo > Services REST)
 Le passage « toutes les heures » de GitHub est souvent sauté. Kobo peut donc lancer le robot à chaque nouvelle soumission. Les approbations ne déclenchent rien : elles sont prises en compte au passage suivant.
 1. GitHub > photo de profil > Settings > Developer settings > Personal access tokens > **Fine-grained tokens** > Generate new token.
