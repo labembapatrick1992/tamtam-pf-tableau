@@ -348,13 +348,15 @@ function preparer(d,source){
 function charger(mdp){
   if(!URL_DONNEES){ // maquette : fiches fictives et cibles fictives
     fetch("donnees.json").then(r=>r.json()).then(d=>{
-      d.mode="DÉMO";d.debut="2027-01-01";d.fin="2027-12-31";
+      d.mode="DÉMO";d.debut="2026-12-01";d.fin="2027-12-31";
       // quelques anomalies fictives pour montrer l'onglet Qualité des données
       const col=h=>d.entetes.indexOf(h);
       d.lignes[11][col("code_activite")]=d.lignes[10][col("code_activite")];
       d.lignes[20][col("statut_validation")]="Non approuvée";
       d.lignes[30][col("orient_nb_total")]=d.lignes[30][col("sens_tot_total")]+12;d.lignes[30][col("nb_alertes")]=1;d.lignes[30][col("alertes")]="Orientés > sensibilisés";
-      d.cibles_organisation=ORGS_DEMO.map((o,i)=>[o].concat(cib(3000,i)));d.cibles_province=PROVS_DEMO.map((p,i)=>[p].concat(cib(9000,i)));
+      // cibles du scénario proposé (config/cibles_*.csv) : 3 120 / 470 / 310 / 160 par organisation
+      d.cibles_organisation=ORGS_DEMO.map(o=>[o,3120,470,310,160]);
+      d.cibles_province=[["Haut-Katanga",6240,940,620,320],["Kasaï-Central",6240,940,620,320],["Kinshasa",12480,1880,1240,640],["Kongo-Central",12480,1880,1240,640],["Maniema",6240,940,620,320]];
       preparer(d,"demo")}).catch(()=>{ecran("#tableau");$("#lede").textContent="Impossible de charger les données de démonstration."});
     return;
   }
