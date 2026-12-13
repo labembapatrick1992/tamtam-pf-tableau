@@ -1,1 +1,17 @@
-organisation,volet,engagement,cible,source,realise_hors_kobo,remarque
+organisation,volet,type,engagement,cible,source,realise_hors_kobo,remarque
+BENGI NSANGAZI,Campagne 360°,service,Séances de counseling confidentiel,560,eng_counseling,,
+BENGI NSANGAZI,Campagne 360°,service,Tests de grossesse,1000,diag_grossesse_total,,
+Conseil provincial de la jeunesse du Maniema,Tam Tam PF,service,Personnes prises en charge pour une IST,200,eng_pec_ist,,
+Conseil provincial de la jeunesse du Maniema,Tam Tam PF,service,Personnes ayant reçu des préservatifs,2500,eng_preservatifs_pers,,
+COSUS-AID,Campagne 360°,service,Jeunes atteints par la sensibilisation numérique,10000,rapport:rap_num_portee,,Rapports mensuels (portée)
+COSUS-AID,Campagne 360°,service,Jeunes exprimant un besoin de conseil ou de service,900,rapport:rap_jeunes_besoin,,Rapports mensuels
+COSUS-AID,Campagne 360°,service,Référés ayant atteint le service,600,rapport:rap_referes_service,,Rapports mensuels
+Centre des jeunes de Matadi,Tam Tam PF,public,Filles mères,460,filles_meres_total,,
+CS/EICJ NTAMBUE SAINT BERNARD,Tam Tam PF,public,Filles mères,540,filles_meres_total,,
+Elikia na biso,Tam Tam PF,public,Filles mères,5000,filles_meres_total,,
+Elikia na biso,Tam Tam PF,public,Jeunes vivant avec un handicap,5000,eng_handicap,,
+Fondation Thalia Malko (FOTHAM),Tam Tam PF,public,Femmes commerçantes et travailleuses du marché de Lufu,12000,sens_tot_total@eng_public_fotham=commercantes_lufu,,
+Fondation Thalia Malko (FOTHAM),Tam Tam PF,public,"Jeunes hommes, travailleurs et transporteurs de Lufu",10000,sens_tot_total@eng_public_fotham=jeunes_hommes_lufu,,
+Fondation Thalia Malko (FOTHAM),Tam Tam PF,public,Ado et jeunes des villages des circuits retenus,5000,sens_tot_total@eng_public_fotham=villages_circuits,,
+Fondation Thalia Malko (FOTHAM),Campagne 360°,public,Filles sourdes et malentendantes,1000,sens_tot_total@eng_public_fotham=filles_sourdes,,
+BENGI NSANGAZI,Campagne 360°,public,"Professionnelles du sexe, jeunes femmes et femmes vulnérables de Landu",15,eng_public_landu,,
