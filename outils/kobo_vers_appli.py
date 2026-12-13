@@ -6,7 +6,10 @@ Lancé chaque heure par GitHub Actions (.github/workflows/donnees.yml) :
   1. lit les fiches du formulaire Kobo (API v2, jeton dans le secret KOBO_TOKEN) ;
   2. remplace les codes des listes par leurs libellés, recalcule les totaux âge x sexe,
      les APC (facteurs de config/parametres.json : Jadelle 3,8, Implanon 2,5...) et les incohérences ;
-  3. ajoute les cibles (config/cibles_organisation.csv, config/cibles_province.csv) ;
+  3. ajoute les cibles par organisation et par volet (config/cibles_organisation.csv, pas de cible APC)
+     et les engagements spécifiques (config/engagements.csv) ;
+     les rapports mensuels (fiche v18, type_saisie = rapport_mensuel, COSUS) sont mis à part : ils ne comptent
+     jamais comme des activités ;
   3 bis. lit le formulaire « Planification » (secret KOBO_UID_PLANIF) : les activités planifiées sont ajoutées
      aux données, et la liste activites_planifiees.csv est déposée dans le projet de la fiche (puis redéployée),
      pour que la question « Activité planifiée correspondante » propose les activités de chaque organisation ;
@@ -36,7 +39,15 @@ GROUPES = [  # [préfixe du champ Kobo, libellé]
     ("offre_jadelle", "Jadelle"), ("offre_collier", "Collier du cycle"), ("orient_nb", "Personnes orientées SSAAJ"),
     ("diag_grossesse", "Test de grossesse"), ("diag_syphilis", "Test de syphilis"),  # fiche v10 (module Diagnostic)
     ("diag_vih", "Test de VIH"), ("filles_meres", "Dont filles mères sensibilisées"),  # fiche v15 (engagements spécifiques)
+    ("diag_autres_ist", "Test des autres IST"),  # fiche v16 : dépistés IST = syphilis + autres IST
 ]
+# Fiche v17 : engagements spécifiques d'une organisation (un seul nombre par fiche, jamais dans les totaux)
+CHAMPS_ENGAGEMENT = ["eng_counseling", "eng_public_landu", "eng_pec_ist", "eng_preservatifs_pers", "eng_handicap"]
+CHAMP_PUBLIC = "eng_public_fotham"  # code du public principal de l'activité (FOTHAM)
+# Fiche v18 : rapport mensuel (COSUS) dans la même fiche
+RAPPORT = "rapport_mensuel"
+CHAMPS_RAPPORT = ["rap_num_portee", "rap_jeunes_besoin", "rap_referes_service"]
+ENTETES_RAPPORT = ["id_soumission", "volet", "organisation", "mois", "statut_validation", "date_soumission"] + CHAMPS_RAPPORT
 # Fiche v10 : ces méthodes n'ont plus que les cases F (les colonnes M restent, à 0, pour les anciennes fiches)
 METHODES_FEMININES = ["offre_implant", "offre_coc", "offre_pop", "offre_depo", "offre_sayana", "offre_jadelle",
                       "offre_collier", "diag_grossesse", "filles_meres"]
@@ -61,26 +72,39 @@ def lire_json(chemin):
         return json.load(fh)
 
 
-def lire_cibles(chemin):
-    """CSV : nom, sensibilises, au_moins_1_methode, orientes_ssaaj, apc (cases vides = pas de cible)."""
+CIBLES_COLONNES = ["sensibilises", "au_moins_1_methode", "orientes_ssaaj", "apc", "depistes_ist", "depistes_vih"]
+
+
+def nombre_csv(x):
+    x = re.sub(r"\s", "", x or "").replace(",", ".")
+    return float(x) if re.fullmatch(r"\d+(\.\d+)?", x) else None
+
+
+def lire_cibles(chemin="config/cibles_organisation.csv"):
+    """Cibles de toute la campagne, par organisation ET par volet (décision du 11/12/2026 : plus de cibles par province).
+    CSV : organisation, volet, sensibilises, au_moins_1_methode, orientes_ssaaj, depistes_ist, depistes_vih
+    (case vide = pas de cible ; pas de cible APC : l'APC se calcule depuis les quantités distribuées).
+    Sortie : [organisation, volet, sens, méthode, orientés, APC (None), IST, VIH]."""
+    chemin = os.path.join(RACINE, chemin)
+    if not os.path.exists(chemin):
+        return []
     sortie = []
-    with open(os.path.join(RACINE, chemin), encoding="utf-8-sig", newline="") as fh:
-        for ligne in csv.reader(fh):
-            if not ligne or not ligne[0].strip() or ligne[0].strip().lower() in ("nom", "organisation", "province"):
-                continue
-            valeurs = []
-            for x in (ligne[1:5] + [""] * 4)[:4]:
-                x = x.strip().replace(" ", "").replace(" ", "").replace(",", ".")
-                valeurs.append(float(x) if re.fullmatch(r"\d+(\.\d+)?", x) else None)
-            sortie.append([ligne[0].strip()] + valeurs)
+    with open(chemin, encoding="utf-8-sig", newline="") as fh:
+        for l in csv.DictReader(fh):
+            o = (l.get("organisation") or "").strip()
+            if o:
+                sortie.append([o, (l.get("volet") or "").strip()] + [nombre_csv(l.get(c)) for c in CIBLES_COLONNES])
     return sortie
 
 
 def lire_engagements(chemin="config/engagements.csv"):
     """Engagements spécifiques (hors canevas, jamais additionnés aux totaux).
-    CSV : organisation, volet, engagement, cible, source, realise_hors_kobo, remarque.
-    source = un total de la fiche Kobo (ex. diag_vih_total, filles_meres_total) ou « hors_kobo »
-    (le réalisé est alors saisi à la main dans realise_hors_kobo)."""
+    CSV : organisation, volet, type, engagement, cible, source, realise_hors_kobo, remarque.
+    type = service (engagement en plus de la sensibilisation) ou public (public spécifique déjà compté dans les totaux).
+    source = un champ de la fiche Kobo (ex. diag_grossesse_total, filles_meres_total, eng_counseling),
+    « champ@eng_public_fotham=code » (somme du champ sur les fiches de ce public), « rapport:rap_… » (rapports mensuels)
+    ou « hors_kobo » (le réalisé est alors saisi à la main dans realise_hors_kobo).
+    Sortie : [organisation, volet, engagement, cible, source, réalisé hors Kobo, remarque, type]."""
     chemin = os.path.join(RACINE, chemin)
     if not os.path.exists(chemin):
         return []
@@ -94,7 +118,8 @@ def lire_engagements(chemin="config/engagements.csv"):
                 continue
             sortie.append([l["organisation"].strip(), (l.get("volet") or "").strip(), l["engagement"].strip(),
                            num(l.get("cible")), (l.get("source") or "hors_kobo").strip() or "hors_kobo",
-                           num(l.get("realise_hors_kobo")), (l.get("remarque") or "").strip()])
+                           num(l.get("realise_hors_kobo")), (l.get("remarque") or "").strip(),
+                           (l.get("type") or "service").strip() or "service"])
     return sortie
 
 
@@ -235,6 +260,7 @@ def construire(fiches, facteurs):
         entetes += [f"{g}_{sx}{a}" for a in AGES for sx in SEXES] + [g + "_total"]
     entetes += ["q_" + m for m in METHODES_APC] + ["apc_" + m for m in METHODES_APC]
     entetes += ["apc_total", "apc_nb_manquants", "apc_statut", "nb_alertes", "alertes", "radio_estimee", "radio_audience"]
+    entetes += CHAMPS_ENGAGEMENT + [CHAMP_PUBLIC]
     lignes = []
     for f in fiches:
         date = str(f.get("date_activite") or "")[:10]
@@ -269,6 +295,10 @@ def construire(fiches, facteurs):
             alertes.append("Orientés > sensibilisés")
         if any((nombre(f.get(f"filles_meres_f{a}")) or 0) > (nombre(f.get(f"sens_tot_f{a}")) or 0) for a in AGES):
             alertes.append("Filles mères > filles et femmes sensibilisées")
+        for c in ("eng_public_landu", "eng_preservatifs_pers", "eng_handicap"):  # sous-groupes des sensibilisés
+            if (nombre(f.get(c)) or 0) > tot["sens_tot"]:
+                alertes.append({"eng_public_landu": "Public de Landu", "eng_preservatifs_pers": "Personnes ayant reçu des préservatifs",
+                                "eng_handicap": "Jeunes vivant avec un handicap"}[c] + " > sensibilisés")
         if tot["offre_tot"] > tot["sens_tot"]:
             alertes.append("Au moins 1 méthode > sensibilisés")
         # Les 8 thématiques répartissent le total, case par case (fiche v12, demande du 11/12/2026).
@@ -295,8 +325,27 @@ def construire(fiches, facteurs):
         estimee = "" if est in (None, "") else ("Oui" if re.fullmatch(r"(?i)oui|yes|true|1", str(est).strip()) else "Non")
         aud = nombre(f.get(CHAMPS_RADIO["audience"]))
         ligne += [len(alertes), " ; ".join(alertes), estimee, aud if estimee == "Oui" and aud is not None else ""]
+        ligne += [nombre(f.get(c)) or 0 for c in CHAMPS_ENGAGEMENT]
+        ligne.append(str((f.get("_codes") or f).get(CHAMP_PUBLIC) or ""))
         lignes.append(ligne)
     return entetes, lignes
+
+
+def est_rapport(f):
+    return str((f.get("_codes") or f).get("type_saisie") or "") == RAPPORT
+
+
+def construire_rapports(rapports):
+    """Rapports mensuels (fiche v18) : un seul par organisation et par mois, le plus récent l'emporte."""
+    garde = {}
+    for f in sorted(rapports, key=lambda x: str(x.get("date_soumission") or "")):
+        mois = str(f.get("rap_mois") or "")[:7]
+        if not re.fullmatch(r"\d{4}-\d{2}", mois):
+            continue
+        garde[(f.get("organisation"), mois)] = ([f.get("id_soumission"), f.get("volet") or "", f.get("organisation") or "",
+                                                mois, f.get("statut_validation"), str(f.get("date_soumission") or "")[:16]]
+                                               + [nombre(f.get(c)) or 0 for c in CHAMPS_RAPPORT])
+    return sorted(garde.values(), key=lambda l: (str(l[2]), l[3]))
 
 
 def chiffrer(donnees, mdp):
@@ -322,6 +371,7 @@ def main():
     if demo:
         d = lire_json("app/src/main/assets/donnees.json")
         entetes, lignes, mode = d["entetes"], d["lignes"], "DÉMO"
+        lignes_rapports = []
     else:
         if not uid:
             sys.exit("Identifiant du projet Kobo absent : secret KOBO_UID ou « kobo_uid » dans config/parametres.json.")
@@ -329,7 +379,11 @@ def main():
         fiches, fiche_liee = lire_kobo(serveur, uid, jeton)
         if p.get("exclure_non_approuvees", True):
             fiches = [f for f in fiches if f["statut_validation"] != "Non approuvée"]
+        rapports = [f for f in fiches if est_rapport(f)]
+        fiches = [f for f in fiches if not est_rapport(f)]  # un rapport mensuel n'est pas une activité
         entetes, lignes = construire(fiches, p["facteurs_apc"])
+        lignes_rapports = construire_rapports(rapports)
+        print(f"{len(lignes)} fiches d'activité, {len(lignes_rapports)} rapport(s) mensuel(s).")
         mode = "Kobo"
         uid_planif = os.environ.get("KOBO_UID_PLANIF", "") or p.get("kobo_uid_planif", "")
         if uid_planif:
@@ -348,15 +402,10 @@ def main():
             planif = None
             print("Secret KOBO_UID_PLANIF absent : planification non lue.")
     donnees = {"version": 1, "mode": mode, "debut": p["debut"], "fin": p["fin"], "entetes": entetes, "lignes": lignes,
-               "cibles_organisation": lire_cibles("config/cibles_organisation.csv"),
-               "cibles_province": lire_cibles("config/cibles_province.csv"),
-               "engagements": lire_engagements()}
+               "cibles_organisation": lire_cibles(), "engagements": lire_engagements(),
+               "rapports": {"entetes": ENTETES_RAPPORT, "lignes": lignes_rapports}}
     if not demo and planif is not None:
         donnees["planification"] = {"entetes": ENTETES_PLANIF, "lignes": planif}
-    if demo:  # cibles fictives tant que les vraies ne sont pas saisies (même règle que l'ancien script)
-        for cle, base in (("cibles_organisation", 3000), ("cibles_province", 9000)):
-            if all(v is None for l in donnees[cle] for v in l[1:]):
-                donnees[cle] = [[l[0], base + 200 * i, round(base / 4), round(base / 5), round(base / 6)] for i, l in enumerate(donnees[cle])]
     empreinte = hashlib.sha256(json.dumps(donnees, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()
     chemin_emp = os.path.join(RACINE, "donnees", "empreinte.txt")
     os.makedirs(os.path.dirname(chemin_emp), exist_ok=True)

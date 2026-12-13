@@ -176,9 +176,15 @@ details.coller{font-size:.82rem;color:var(--muted)}
       <div class="panneau"><h2>Activités par canal</h2><div class="rows" id="act-canal"></div></div>
       <div class="panneau"><h2>Alertes</h2><div id="alertes-vue"></div></div>
     </div>
+    <div class="panneau" id="p-depist"><h2>Dépistage IST et VIH par organisation</h2>
+      <p class="note">Réalisé face à la cible de la période filtrée. IST = test de syphilis + autres IST (fiche v16 et suivantes).</p>
+      <div class="scroll"><table class="stack" id="t-depist"></table></div></div>
     <div class="panneau" id="p-engag"><h2>Engagements spécifiques</h2>
-      <p class="note">Cibles hors canevas propres à une organisation (dépistage VIH, filles mères, numérique…). Elles sont affichées à part et ne s'ajoutent jamais aux totaux ni aux taux ci-dessus. Cible au prorata de la période filtrée.</p>
-      <div class="scroll"><table id="t-engag"></table></div></div>
+      <p class="note">Services propres à une organisation (counseling, prise en charge des IST, numérique…). Affichés à part, jamais ajoutés aux totaux. Cible au prorata de la période filtrée.</p>
+      <div class="scroll"><table class="stack" id="t-engag"></table></div></div>
+    <div class="panneau" id="p-publics"><h2>Publics spécifiques</h2>
+      <p class="note">Pour information : ces personnes sont déjà comptées dans les sensibilisés. Cible au prorata de la période filtrée.</p>
+      <div class="rows" id="publics"></div></div>
     <div class="panneau"><h2>Réalisations et taux par organisation</h2><p class="note note-cible">Cible au prorata de la période filtrée.</p>
       <div class="scroll"><table id="t-orgs"></table></div></div>
   </section>
@@ -240,6 +246,9 @@ details.coller{font-size:.82rem;color:var(--muted)}
         <div class="legend"><span><i class="sw" style="background:var(--c0)"></i>Féminin</span><span><i class="sw" style="background:var(--c1)"></i>Masculin</span></div>
         <div class="rows" id="diag-syph"></div></div>
     </div>
+    <div class="panneau"><h2>Tests des autres IST (hors syphilis) par âge et sexe</h2>
+      <div class="legend"><span><i class="sw" style="background:var(--c0)"></i>Féminin</span><span><i class="sw" style="background:var(--c1)"></i>Masculin</span></div>
+      <div class="rows" id="diag-autres"></div><p class="note">Fiche Kobo v16 et suivantes ; les fiches plus anciennes comptent pour 0.</p></div>
     <div class="panneau"><h2>Tests de VIH par âge et sexe</h2>
       <div class="legend"><span><i class="sw" style="background:var(--c0)"></i>Féminin</span><span><i class="sw" style="background:var(--c1)"></i>Masculin</span></div>
       <div class="rows" id="diag-vih"></div><p class="note">Dépistage du VIH : fiche Kobo v15 et suivantes ; les fiches plus anciennes comptent pour 0.</p></div>
@@ -255,7 +264,7 @@ details.coller{font-size:.82rem;color:var(--muted)}
         <p class="note">Ce sont des orientations, pas des consultations effectives au SSAAJ.</p></div>
       <div class="panneau"><h2>Participations par province</h2><div class="rows" id="prov-barres"></div></div>
     </div>
-    <div class="panneau"><h2>Taux de réalisation par province</h2><p class="note note-cible">Cible au prorata de la période filtrée.</p>
+    <div class="panneau"><h2>Réalisations par province</h2><p class="note note-cible" data-prov>Cible au prorata de la période filtrée.</p>
       <div class="scroll"><table id="t-provs"></table></div></div>
     <div class="panneau"><h2>Couverture géographique</h2><div class="scroll"><table id="t-geo"></table></div></div>
   </section>
@@ -291,17 +300,46 @@ details.coller{font-size:.82rem;color:var(--muted)}
 const MOIS=["Janv.","Févr.","Mars","Avr.","Mai","Juin","Juil.","Août","Sept.","Oct.","Nov.","Déc."];
 let PER=[], DEBUT=null, FIN=null, JOURS=1, MODE="DÉMO";
 const ORGS_DEMO=["CEICA Boma","Centre des jeunes de Matadi","Conseil provincial de la jeunesse du Maniema","Fondation Thalia Malko (FOTHAM)","Elikia na biso","Centre des jeunes Coulibaly Sidiki","BENGI NSANGAZI","ONG Les Ailes du Cœur","JEUVIS ASBL","RADC","CAERDI RDC","COSUS-AID","IJEFA","IYAFP-RDC","CS/EICJ NTAMBUE SAINT BERNARD","AHDDIC"];
+// Mode démonstration : cibles validées le 13/12/2026 (copie de config/cibles_organisation.csv et config/engagements.csv)
+const T_="Tam Tam PF", C_="Campagne 360°";
+const CIBLES_DEMO=[["CEICA Boma",T_,6000,4600,1400,null,null,null],["Centre des jeunes de Matadi",T_,5460,2200,512,null,null,null],["Conseil provincial de la jeunesse du Maniema",T_,2800,500,50,null,250,250],["Fondation Thalia Malko (FOTHAM)",T_,27000,1000,1500,null,null,null],["Elikia na biso",T_,3500,50,50,null,null,null],["Centre des jeunes Coulibaly Sidiki",T_,8500,2000,400,null,null,900],["CS/EICJ NTAMBUE SAINT BERNARD",T_,850,50,50,null,50,50],
+  ["AHDDIC",C_,6500,50,50,null,null,null],["BENGI NSANGAZI",C_,1400,200,350,null,150,150],["CAERDI RDC",C_,2480,240,1030,null,100,460],["COSUS-AID",C_,3000,310,750,null,null,null],["Fondation Thalia Malko (FOTHAM)",C_,1000,1500,1200,null,null,null],["IJEFA",C_,2500,240,380,null,90,360],["IYAFP-RDC",C_,3500,500,800,null,null,null],["JEUVIS ASBL",C_,1000,200,300,null,null,null],["ONG Les Ailes du Cœur",C_,1500,300,50,null,null,null],["RADC",C_,3000,135,300,null,120,180]];
+const ENGAG_DEMO=[["BENGI NSANGAZI",C_,"Séances de counseling confidentiel",560,"eng_counseling",null,"","service"],["BENGI NSANGAZI",C_,"Tests de grossesse",1000,"diag_grossesse_total",null,"","service"],
+  ["Conseil provincial de la jeunesse du Maniema",T_,"Personnes prises en charge pour une IST",200,"eng_pec_ist",null,"","service"],["Conseil provincial de la jeunesse du Maniema",T_,"Personnes ayant reçu des préservatifs",2500,"eng_preservatifs_pers",null,"","service"],
+  ["COSUS-AID",C_,"Jeunes atteints par la sensibilisation numérique",10000,"rapport:rap_num_portee",null,"Rapports mensuels (portée)","service"],["COSUS-AID",C_,"Jeunes exprimant un besoin de conseil ou de service",900,"rapport:rap_jeunes_besoin",null,"Rapports mensuels","service"],["COSUS-AID",C_,"Référés ayant atteint le service",600,"rapport:rap_referes_service",null,"Rapports mensuels","service"],
+  ["Centre des jeunes de Matadi",T_,"Filles mères",460,"filles_meres_total",null,"","public"],["CS/EICJ NTAMBUE SAINT BERNARD",T_,"Filles mères",540,"filles_meres_total",null,"","public"],["Elikia na biso",T_,"Filles mères",5000,"filles_meres_total",null,"","public"],["Elikia na biso",T_,"Jeunes vivant avec un handicap",5000,"eng_handicap",null,"","public"],
+  ["Fondation Thalia Malko (FOTHAM)",T_,"Femmes commerçantes et travailleuses du marché de Lufu",12000,"sens_tot_total@eng_public_fotham=commercantes_lufu",null,"","public"],["Fondation Thalia Malko (FOTHAM)",T_,"Jeunes hommes, travailleurs et transporteurs de Lufu",10000,"sens_tot_total@eng_public_fotham=jeunes_hommes_lufu",null,"","public"],["Fondation Thalia Malko (FOTHAM)",T_,"Ado et jeunes des villages des circuits retenus",5000,"sens_tot_total@eng_public_fotham=villages_circuits",null,"","public"],["Fondation Thalia Malko (FOTHAM)",C_,"Filles sourdes et malentendantes",1000,"sens_tot_total@eng_public_fotham=filles_sourdes",null,"","public"],
+  ["BENGI NSANGAZI",C_,"Professionnelles du sexe, jeunes femmes et femmes vulnérables de Landu",15,"eng_public_landu",null,"","public"]];
+// Réalisés fictifs des nouveaux champs (fiches v16 à v18) pour la démonstration
+function demoEngagements(d){
+  const col=h=>d.entetes.indexOf(h), add=h=>{if(col(h)<0){d.entetes.push(h);d.lignes.forEach(l=>l.push(0))}return col(h)};
+  const ia=["f1014","m1014","f1519","m1519","f2024","m2024","f25p","m25p"].map(x=>add("diag_autres_ist_"+x)), it=add("diag_autres_ist_total");
+  const E=["eng_counseling","eng_public_landu","eng_pec_ist","eng_preservatifs_pers","eng_handicap","eng_public_fotham"].map(add);
+  const io=col("organisation"), is=col("sens_tot_total"), iv=col("volet"), isy=col("diag_syphilis_total");
+  const pubT=["commercantes_lufu","jeunes_hommes_lufu","villages_circuits"];
+  d.lignes.forEach((l,k)=>{const s=+l[is]||0,o=l[io];
+    const a=Math.round((+l[isy]||0)*.6);ia.forEach((j,x)=>l[j]=x===4?a:0);l[it]=a;
+    if(o==="BENGI NSANGAZI"){l[E[0]]=Math.round(s*.4);l[E[1]]=Math.min(s,k%3)}
+    if(o==="Conseil provincial de la jeunesse du Maniema"){l[E[2]]=Math.round(s*.07);l[E[3]]=Math.round(s*.8)}
+    if(o==="Elikia na biso")l[E[4]]=Math.round(s*.2);
+    l[E[5]]=o==="Fondation Thalia Malko (FOTHAM)"?(/360/.test(l[iv])?"filles_sourdes":pubT[k%3]):""});
+  const m=["2026-12","2027-01","2027-02","2027-03","2027-04","2027-05","2027-06","2027-07","2027-08","2027-09","2027-10"];
+  d.rapports={entetes:["id_soumission","volet","organisation","mois","statut_validation","date_soumission","rap_num_portee","rap_jeunes_besoin","rap_referes_service"],
+    lignes:m.map((x,i)=>[9000+i,C_,"COSUS-AID",x,"Approuvée",x+"-28",650+40*i,60+3*i,40+2*i])};
+}
 const PROVS_DEMO=["Haut-Katanga","Kasaï-Central","Kinshasa","Kongo-Central","Maniema","Sud-Kivu"];
-// Cibles fictives (même règle que le mode démo du script) : [sensibilisés, ≥1 méthode, orientés SSAAJ, APC]
-const cib=(b,i)=>[b+200*i,Math.round(b/4),Math.round(b/5),Math.round(b/6)];
-let CIB_ORG={}, CIB_PROV={}, ENGAG=[];
-const IND=[["sens_tot_total","Participations"],["offre_tot_total","Bénéficiaires PF"],["orient_nb_total","Orientations SSAAJ"],["apc_total","APC"]];
+// Cibles (config/cibles_organisation.csv) : par organisation ET par volet, [sensibilisés, ≥1 méthode, orientés, APC (pas de cible), IST, VIH]
+let CIB_OV=[], CIB_ORG={}, CIB_PROV={}, ENGAG=[], RAPPORTS=[];
+const IND=[["sens_tot_total","Participations"],["offre_tot_total","Bénéficiaires PF"],["orient_nb_total","Orientations SSAAJ"],["apc_total","APC"],["depist_ist_total","Dépistés IST"],["diag_vih_total","Dépistés VIH"]];
+const NI=IND.length;
+const nv=x=>String(x||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]/g,"");
+const memeVolet=(a,b)=>!a||!b||nv(a).includes(nv(b))||nv(b).includes(nv(a));
 const THEMES=[["sens_esc","ESC et SSR"],["sens_pf","PF et méthodes modernes"],["sens_ist","IST"],["sens_vih","VIH"],["sens_acces","Accès aux services"],["sens_consent","Consentement libre"],["sens_peas","PEAS, violences"],["sens_plainte","Canaux de plainte"]];
 const OFFRES=[["offre_preserv","Préservatifs"],["offre_implant","Implant"],["offre_coc","COC"],["offre_pop","POP"],["offre_depo","Depo-Provera"],["offre_sayana","Sayana Press"],["offre_jadelle","Jadelle"],["offre_collier","Collier du cycle"]];
 const APC=[["apc_preserv","Préservatifs"],["apc_coc","COC"],["apc_pop","POP"],["apc_depo","Depo-Provera"],["apc_sayana","Sayana Press"],["apc_jadelle","Jadelle"],["apc_implanon","Implanon"],["apc_collier","Collier du cycle"]];
 const AGES=[["1014","10-14 ans"],["1519","15-19 ans"],["2024","20-24 ans"],["25p","25 ans et +"]];
 const FEMININES=new Set(["offre_implant","offre_coc","offre_pop","offre_depo","offre_sayana","offre_jadelle","offre_collier","diag_grossesse"]);
-const DIAG=[["diag_grossesse","Tests de grossesse"],["diag_syphilis","Tests de syphilis"]];
+const DIAG=[["diag_grossesse","Tests de grossesse"],["diag_syphilis","Tests de syphilis"],["diag_autres_ist","Tests autres IST"],["diag_vih","Tests de VIH"]];
 const FILTRES=["volet","organisation","province","ville","zone_sante","canal"];
 const FILTRES_P=["volet","organisation","province","ville","zone_sante"]; // la planification n'a pas de canal
 let PLANS=[], PLANIF_LUE=false, AUJ=new Date();
@@ -330,6 +368,8 @@ function preparer(d,source){
   TOUTES=d.lignes.map(l=>Object.fromEntries(d.entetes.map((h,i)=>[h,l[i]])));
   // Fiche v11 : la question Canal ne concerne que le volet Tam Tam PF
   TOUTES.forEach(f=>{if(!f.canal&&/360/.test(String(f.volet||"")))f.canal="Sans canal (Campagne 360°)"});
+  // Fiche v16 : dépistés IST = test de syphilis + autres IST
+  TOUTES.forEach(f=>{f.depist_ist_total=(+f.diag_syphilis_total||0)+(+f.diag_autres_ist_total||0)});
   const P=d.planification;
   AUJ=new Date();AUJ.setHours(0,0,0,0);
   PLANS=P&&P.lignes?P.lignes.map(l=>Object.fromEntries(P.entetes.map((h,i)=>[h,l[i]]))):(MODE==="DÉMO"?planifDemo():[]);
@@ -346,8 +386,12 @@ function preparer(d,source){
     PER.push({y,m,court:MOIS[m],lab:MOIS[m]+" "+y});
   TOUTES.forEach(f=>{const d=jour(f.date_activite);f.mois=d?PER.findIndex(p=>p.y===d.getFullYear()&&p.m===d.getMonth()):-1});
   PLANS.forEach(p=>{const d=jour(p.date_prevue);p.jour=d;p.mois=d?PER.findIndex(x=>x.y===d.getFullYear()&&x.m===d.getMonth()):-1});
-  const versObj=L=>Object.fromEntries((L||[]).map(r=>[r[0],r.slice(1,5).map(x=>typeof x==="number"?x:0)]));
-  CIB_ORG=versObj(d.cibles_organisation); CIB_PROV=versObj(d.cibles_province); ENGAG=Array.isArray(d.engagements)?d.engagements:[];
+  // Cibles : [organisation, volet, 6 valeurs] (ancien format sans volet : [organisation, 4 valeurs])
+  CIB_OV=(d.cibles_organisation||[]).map(r=>typeof r[1]==="string"?[r[0],r[1],r.slice(2,2+NI)]:[r[0],"",r.slice(1,5)])
+    .map(([o,v,c])=>[o,v,Array.from({length:NI},(_,i)=>typeof c[i]==="number"?c[i]:0)]);
+  ENGAG=Array.isArray(d.engagements)?d.engagements:[];
+  const R=d.rapports; RAPPORTS=R&&R.lignes?R.lignes.map(l=>Object.fromEntries(R.entetes.map((h,i)=>[h,l[i]]))):[];
+  RAPPORTS.forEach(r=>{const m=String(r.mois||"").match(/^(\d{4})-(\d{2})/);r.idx=m?PER.findIndex(p=>p.y===+m[1]&&p.m===m[2]-1):-1});
   if(etat.de>=PER.length||etat.a>=PER.length||etat.a===etat.dernierA){etat.de=Math.min(etat.de,PER.length-1);etat.a=PER.length-1}
   etat.dernierA=PER.length-1;
   
@@ -365,10 +409,9 @@ function charger(mdp){
       d.lignes[11][col("code_activite")]=d.lignes[10][col("code_activite")];
       d.lignes[20][col("statut_validation")]="Non approuvée";
       d.lignes[30][col("orient_nb_total")]=d.lignes[30][col("sens_tot_total")]+12;d.lignes[30][col("nb_alertes")]=1;d.lignes[30][col("alertes")]="Orientés > sensibilisés";
-      // cibles du scénario proposé (config/cibles_*.csv) : 3 120 / 470 / 310 / 160 par organisation
-      d.cibles_organisation=ORGS_DEMO.map(o=>[o,3120,470,310,160]);
-      d.engagements=[["IJEFA","Campagne 360°","Dépistés VIH",360,"diag_vih_total",null,"Exemple fictif"],["Centre des jeunes de Matadi","Tam Tam PF","Filles mères sensibilisées",460,"filles_meres_total",null,"Exemple fictif"],["COSUS-AID","Campagne 360°","Jeunes touchés par le numérique",10000,"hors_kobo",2500,"Exemple fictif : réalisé saisi à la main"]];
-      d.cibles_province=[["Haut-Katanga",6240,940,620,320],["Kasaï-Central",9360,1410,930,480],["Kinshasa",12480,1880,1240,640],["Kongo-Central",12480,1880,1240,640],["Maniema",6240,940,620,320],["Sud-Kivu",null,null,null,null]];
+      // cibles validées (config/cibles_organisation.csv, 13/12/2026) et engagements (config/engagements.csv) ; réalisés fictifs
+      d.cibles_organisation=CIBLES_DEMO; d.engagements=ENGAG_DEMO;
+      demoEngagements(d);
       preparer(d,"demo")}).catch(()=>{ecran("#tableau");$("#lede").textContent="Impossible de charger les données de démonstration."});
     return;
   }
@@ -416,13 +459,18 @@ function remplirFiltres(){
   ["#m-de","#m-a"].forEach((id,j)=>{$(id).innerHTML=PER.map((m,i)=>`<option value="${i}"${i===(j?etat.a:etat.de)?" selected":""}>${esc(m.lab)}</option>`).join("")});
 }
 function prorata(){const a=PER[etat.de],b=PER[etat.a];if(!a||!b)return 0;const d=new Date(Math.max(new Date(a.y,a.m,1),DEBUT)),f=new Date(Math.min(new Date(b.y,b.m+1,0),FIN));return (Math.round((f-d)/864e5)+1)/JOURS}
+// Cibles par organisation pour le volet filtré (FOTHAM a une cible dans chaque volet)
+function ciblesOrg(){
+  const C={};CIB_OV.forEach(([o,v,c])=>{if(!memeVolet(etat.f.volet,v))return;C[o]=(C[o]||Array(NI).fill(0)).map((x,i)=>x+c[i])});
+  return C;
+}
+// Pas de cible par province, ville ou zone (décision du 11/12/2026) : seulement par organisation et volet
+const filtreGeo=()=>["province","ville","zone_sante"].some(k=>etat.f[k]);
 function cibleTotale(){
-  const p=prorata(), o=etat.f.organisation, pr=etat.f.province;
+  const p=prorata(), o=etat.f.organisation;
+  if(filtreGeo()) return null;
   if(o) return CIB_ORG[o]?.map(c=>c*p);
-  if(pr) return CIB_PROV[pr]?.map(c=>c*p);
-  // Cible globale : somme des provinces (ou des organisations) seulement si chacune a sa cible, sinon le taux serait faussé
-  const tot=(CIB,k,i)=>{const cles=[...new Set(FICHES.map(f=>f[k]))];return cles.length&&cles.every(c=>CIB[c]&&CIB[c][i]>0)?cles.reduce((a,c)=>a+CIB[c][i],0)*p:0};
-  return [0,1,2,3].map(i=>tot(CIB_PROV,"province",i)||tot(CIB_ORG,"organisation",i));
+  return Array.from({length:NI},(_,i)=>Object.values(CIB_ORG).reduce((a,c)=>a+c[i],0)*p);
 }
 const classe=t=>t>=.9?"ok":t>=.6?"warn":"bad";
 const pastille=t=>t==null?'<span class="note">sans cible</span>':`<span class="pct ${classe(t)}">${Math.round(t*100)} %</span>`;
@@ -442,15 +490,20 @@ const REF=[
   ["APC (couples-années de protection)","Protection contraceptive fournie, convertie en années","Quantité × facteur : préservatifs 1/120, COC 1/15, POP 1/12, Depo et Sayana 1/4, Jadelle 3,8, Implanon 2,5, collier 1,5","Méthode ; fiches complètes et partielles"],
   ["Tests de grossesse","Filles et femmes ayant fait un test de grossesse pendant l'activité (module Diagnostic, fiche v10)","Somme des cases F 10-14, 15-19, 20-24 et 25 ans et + « Test de grossesse »","Âge ; organisation, province"],
   ["Tests de syphilis","Personnes ayant fait un test de syphilis pendant l'activité (module Diagnostic, fiche v10)","Somme des cases âge × sexe « Test de syphilis »","Âge, sexe ; organisation, province"],
+  ["Dépistés IST","Personnes dépistées pour une IST pendant l'activité ; a une cible par organisation","Test de syphilis + test des autres IST (fiche v16 : une personne n'est comptée qu'une fois)","Âge, sexe ; organisation, volet"],
+  ["Dépistés VIH","Personnes ayant fait un test de VIH pendant l'activité ; a une cible par organisation","Somme des cases âge × sexe « Test de VIH » (fiche v15)","Âge, sexe ; organisation, volet"],
+  ["Engagements spécifiques","Services propres à une organisation (counseling, prise en charge des IST, préservatifs, numérique, besoins, référés), jamais additionnés aux totaux","Champs du module « Engagements spécifiques » (fiche v17) ou rapports mensuels (fiche v18, COSUS : un par mois, le plus récent compte)","Organisation, volet, période"],
+  ["Publics spécifiques","Sous-groupes déjà comptés dans les sensibilisés : filles mères, jeunes vivant avec un handicap, publics de Lufu, filles sourdes, public de Landu","« Dont filles mères » (v15), « dont » du module Engagements (v17) ; FOTHAM : sensibilisés des activités dont le public principal est ce public","Organisation, volet, période"],
   ["Audience radio estimée","Auditeurs estimés par émission radio, tous âges ; présentée à part","Valeur déclarée par fiche (formulaire v7, si canal = radio et estimation = oui) ; jamais additionnée","Organisation, province, date"],
   ["Zones de santé couvertes","Couples province / zone de santé distincts ayant au moins une activité","Nombre de couples distincts","Province"],
   ["Activités planifiées","Activités saisies à l'avance dans le formulaire Kobo « Planification » (date prévue, titre, site, personnes impliquées)","Nombre de fiches de planification, par semaine de la date prévue (lundi à dimanche)","Organisation, province, zone de santé, semaine"],
   ["Activités réalisées","Activités planifiées auxquelles au moins une fiche de sensibilisation se rattache (question « Activité planifiée correspondante », fiche v8)","Nombre d'activités planifiées ayant au moins une fiche retenue","Organisation, province, zone de santé, semaine"],
   ["Activités planifiées non réalisées","Activités dont la date prévue est passée sans aucune fiche rattachée","Nombre d'activités planifiées échues sans fiche","Organisation, province, zone de santé, semaine"],
   ["Taux de réalisation des activités planifiées","Part des activités échues qui ont été réalisées ; les activités à venir ne comptent pas","Réalisées ÷ (réalisées + planifiées non réalisées)","Organisation, province, zone de santé, semaine"],
-  ["Taux de réalisation","Réalisé rapporté à la cible de la période filtrée","Réalisé ÷ (cible de la campagne × jours de la période ÷ jours de la campagne)","Organisation, province"]];
+  ["Taux de réalisation","Réalisé rapporté à la cible de la période filtrée ; cibles par organisation et par volet (pas par province) ; pas de cible pour l'APC","Réalisé ÷ (cible de la campagne × jours de la période ÷ jours de la campagne)","Organisation, volet"]];
 
 function rendre(){
+  CIB_ORG=ciblesOrg();
   const S=selection(), C=cibleTotale();
   const actifs=FILTRES.filter(k=>etat.f[k]).map(k=>etat.f[k]);
   const per=etat.de===0&&etat.a===PER.length-1?"toute la campagne ("+PER[0].lab+" à "+PER[PER.length-1].lab+")":PER[etat.de].lab+" à "+PER[etat.a].lab;
@@ -464,21 +517,22 @@ function rendre(){
   const demo=MODE==="DÉMO";
   $("#statut").className="statut"+(demo?" demo":"");
   $("#statut").innerHTML=`<b>${demo?"DONNÉES FICTIVES, DÉMONSTRATION":"SOURCE : KOBO, MISE À JOUR CHAQUE HEURE"}</b>${n(TOUTES.length)} fiches chargées · ${etat.appr?"fiches approuvées uniquement":"PROVISOIRE : inclut les fiches en attente ou non vérifiées"}`;
-  $("#pied").textContent="Tam Tam PF / 360° · version 2.0"+(demo?" · Les chiffres de démonstration ne sont pas des résultats officiels.":"");
+  $("#pied").textContent="Tam Tam PF / 360° · version 2.1"+(demo?" · Les chiffres de démonstration ne sont pas des résultats officiels.":"");
 
   // Cartes d'indicateurs avec cible
-  const LAB=["Participations directes","Bénéficiaires PF (au moins une méthode)","Orientations SSAAJ","APC total"];
+  const LAB=["Participations directes","Bénéficiaires PF (au moins une méthode)","Orientations SSAAJ","APC total","Dépistés IST","Dépistés VIH"];
   const dernier=Math.max(...S.map(f=>f.mois),-1);
   const zones=new Set(S.filter(f=>f.zone_sante).map(f=>f.province+" / "+String(f.zone_sante).trim().toLowerCase())).size;
   const partielles=S.filter(f=>f.apc_statut==="Partiel").length;
   $("#kpis").innerHTML=`<div class="card"><span class="lab">Activités retenues</span><span class="val">${n(S.length)}</span><span class="cib">Fiches uniques et admissibles · ${new Set(S.map(f=>f.organisation)).size} organisations</span></div>`
    +IND.map(([k],i)=>{
-    const v=somme(S,k), c=C?C[i]:0, tx=c?v/c:null;
+    // IST / VIH : seules quelques organisations ont une cible ; le taux ne compte que leurs fiches
+    const v=somme(S,k), c=C?C[i]:0, vc=i>=4?somme(S.filter(f=>(CIB_ORG[f.organisation]||[])[i]>0),k):v, tx=c?vc/c:null;
     const m1=somme(S.filter(f=>f.mois===dernier),k), m0=somme(S.filter(f=>f.mois===dernier-1),k);
     const del=dernier>etat.de&&m0?(m1-m0)/m0:null;
-    const pied=i===3&&partielles?`dont ${partielles} fiche(s) partielle(s)`:i===2?"Pas les consultations effectives":"";
+    const pied=i===3?"Pas de cible : calculé depuis les quantités"+(partielles?` · dont ${partielles} fiche(s) partielle(s)`:""):i===2?"Pas les consultations effectives":i===4?"Syphilis + autres IST":i===5?"Test de VIH":"";
     return `<div class="card"><span class="lab">${LAB[i]}</span><span class="val">${i===3?dec(v,0):n(v)}${tx!=null?` <small>/ ${n(c)}</small>`:""}</span>
-      ${tx!=null?`<div class="jauge" role="img" aria-label="${Math.round(tx*100)} % de la cible"><i style="width:${Math.min(tx,1)*100}%"></i></div><span class="cib">${Math.round(tx*100)} % de la cible${pied?" · "+pied:""}</span>`:`<span class="cib">${sansCibles()?"Cible non saisie":"Pas de cible pour ce filtre"}${pied?" · "+pied:""}</span>`}
+      ${tx!=null?`<div class="jauge" role="img" aria-label="${Math.round(tx*100)} % de la cible"><i style="width:${Math.min(tx,1)*100}%"></i></div><span class="cib">${Math.round(tx*100)} % de la cible${i>=4&&vc!==v?` (${n(vc)} dans les organisations qui ont une cible)`:""}${pied?" · "+pied:""}</span>`:`<span class="cib">${i===3?pied:(sansCibles()?"Cible non saisie":filtreGeo()?"Pas de cible par province ou zone":"Pas de cible pour ce filtre")+(pied?" · "+pied:"")}</span>`}
       <span class="del ${del==null?"":del>=0?"good":"badc"}">${del==null?"&nbsp;":(del>=0?"▲ +":"▼ ")+Math.round(del*100)+" % en "+PER[dernier].court+" vs "+PER[dernier-1].court}</span></div>`}).join("")
    +`<div class="card"><span class="lab">Zones de santé couvertes</span><span class="val">${n(zones)}</span><span class="cib">Couples province / zone distincts · ${new Set(S.map(f=>f.province)).size} provinces</span></div>`;
   const r=k=>S.filter(f=>(+f[k]||0)>0).length;
@@ -489,7 +543,8 @@ function rendre(){
   const nbCanal={};S.forEach(f=>nbCanal[f.canal||"Non précisé"]=(nbCanal[f.canal||"Non précisé"]||0)+1);
   barres("#act-canal",Object.entries(nbCanal).sort((a,b)=>b[1]-a[1]),0,v=>n(v)+" act.");
   noteCibles();
-  tableTaux("#t-orgs","Organisation","organisation",CIB_ORG,S);
+  tableTaux("#t-orgs","Organisation","organisation",filtreGeo()?{}:CIB_ORG,S);
+  depistage(S);
   engagements(S);
 
   // Sensibilisation
@@ -524,20 +579,21 @@ function rendre(){
 
   // Diagnostic
   const sf=(k,x)=>AGES.reduce((t,[a])=>t+somme(S,k+"_"+x+a),0);
-  $("#kpis-diag").innerHTML=[["Tests de grossesse",somme(S,"diag_grossesse_total"),"Filles et femmes"],["Tests de syphilis",somme(S,"diag_syphilis_total"),`${n(sf("diag_syphilis","f"))} F · ${n(sf("diag_syphilis","m"))} M`],["Tests de VIH",somme(S,"diag_vih_total"),`${n(sf("diag_vih","f"))} F · ${n(sf("diag_vih","m"))} M`],["Activités avec au moins un test",S.filter(f=>(+f.diag_grossesse_total||0)+(+f.diag_syphilis_total||0)+(+f.diag_vih_total||0)>0).length,"Sur "+S.length+" activités"]]
+  $("#kpis-diag").innerHTML=[["Tests de grossesse",somme(S,"diag_grossesse_total"),"Filles et femmes"],["Tests de syphilis",somme(S,"diag_syphilis_total"),`${n(sf("diag_syphilis","f"))} F · ${n(sf("diag_syphilis","m"))} M`],["Tests autres IST",somme(S,"diag_autres_ist_total"),`${n(sf("diag_autres_ist","f"))} F · ${n(sf("diag_autres_ist","m"))} M`],["Tests de VIH",somme(S,"diag_vih_total"),`${n(sf("diag_vih","f"))} F · ${n(sf("diag_vih","m"))} M`],["Activités avec au moins un test",S.filter(f=>(+f.diag_grossesse_total||0)+(+f.diag_syphilis_total||0)+(+f.diag_autres_ist_total||0)+(+f.diag_vih_total||0)>0).length,"Sur "+S.length+" activités"]]
     .map(([l,v,c])=>`<div class="card"><span class="lab">${l}</span><span class="val">${n(v)}</span><span class="cib">${c}</span></div>`).join("");
   ageSexe("#diag-gross",S,"diag_grossesse",true);
   ageSexe("#diag-syph",S,"diag_syphilis");
   ageSexe("#diag-vih",S,"diag_vih");
-  const dorg=[...new Set(S.map(f=>f.organisation))].map(o=>{const L=S.filter(f=>f.organisation===o);return [o,somme(L,"diag_grossesse_total"),AGES.reduce((t,[a])=>t+somme(L,"diag_syphilis_f"+a),0),AGES.reduce((t,[a])=>t+somme(L,"diag_syphilis_m"+a),0),somme(L,"diag_vih_total")]}).sort((a,b)=>(b[1]+b[2]+b[3])-(a[1]+a[2]+a[3])||a[0].localeCompare(b[0],"fr"));
-  $("#t-diag-org").innerHTML=`<thead><tr><th>Organisation</th><th class="num">Tests de grossesse</th><th class="num">Syphilis F</th><th class="num">Syphilis M</th><th class="num">Syphilis total</th><th class="num">VIH</th></tr></thead><tbody>`
-    +dorg.map(([o,g,f,m,v])=>`<tr><td>${esc(o)}</td><td class="num">${n(g)}</td><td class="num">${n(f)}</td><td class="num">${n(m)}</td><td class="num">${n(f+m)}</td><td class="num">${n(v)}</td></tr>`).join("")+"</tbody>";
+  ageSexe("#diag-autres",S,"diag_autres_ist");
+  const dorg=[...new Set(S.map(f=>f.organisation))].map(o=>{const L=S.filter(f=>f.organisation===o);return [o,somme(L,"diag_grossesse_total"),AGES.reduce((t,[a])=>t+somme(L,"diag_syphilis_f"+a),0),AGES.reduce((t,[a])=>t+somme(L,"diag_syphilis_m"+a),0),somme(L,"diag_vih_total"),somme(L,"diag_autres_ist_total")]}).sort((a,b)=>(b[1]+b[2]+b[3])-(a[1]+a[2]+a[3])||a[0].localeCompare(b[0],"fr"));
+  $("#t-diag-org").innerHTML=`<thead><tr><th>Organisation</th><th class="num">Tests de grossesse</th><th class="num">Syphilis F</th><th class="num">Syphilis M</th><th class="num">Syphilis total</th><th class="num">Autres IST</th><th class="num">VIH</th></tr></thead><tbody>`
+    +dorg.map(([o,g,f,m,v,ai])=>`<tr><td>${esc(o)}</td><td class="num">${n(g)}</td><td class="num">${n(f)}</td><td class="num">${n(m)}</td><td class="num">${n(f+m)}</td><td class="num">${n(ai)}</td><td class="num">${n(v)}</td></tr>`).join("")+"</tbody>";
 
   // Orientations et couverture
   ageSexe("#orient-age",S,"orient_nb");
   const pv={};S.forEach(f=>pv[f.province]=(pv[f.province]||0)+(+f.sens_tot_total||0));
   barres("#prov-barres",Object.entries(pv).sort((a,b)=>b[1]-a[1]),0,n);
-  tableTaux("#t-provs","Province","province",CIB_PROV,S);
+  tableTaux("#t-provs","Province","province",{},S);
   const geo={};S.forEach(f=>{const c=f.province+"|"+(f.zone_sante||"Non précisée");const g=geo[c]||(geo[c]={p:f.province,z:f.zone_sante||"Non précisée",a:0,s:0,o:0,org:new Set()});g.a++;g.s+=+f.sens_tot_total||0;g.o+=+f.orient_nb_total||0;g.org.add(f.organisation)});
   $("#t-geo").innerHTML=`<thead><tr><th>Province</th><th>Zone de santé</th><th class="num">Activités</th><th class="num">Participations</th><th class="num">Orientations</th><th class="num">Organisations</th></tr></thead><tbody>`
     +Object.values(geo).sort((a,b)=>a.p.localeCompare(b.p,"fr")||b.s-a.s).map(g=>`<tr><td>${esc(g.p)}</td><td>${esc(g.z)}</td><td class="num">${n(g.a)}</td><td class="num">${n(g.s)}</td><td class="num">${n(g.o)}</td><td class="num">${g.org.size}</td></tr>`).join("")+"</tbody>";
@@ -647,8 +703,8 @@ function tsv(lignes){return lignes.map(l=>l.map(c=>String(c??"").replace(/[\t\n]
 function exportOrg(){
   const S=selection(), meta=["Source : "+MODE,"Périmètre : "+(etat.appr?"approuvées":"provisoire"),$("#actifs").textContent];
   const orgs=[...new Set(S.map(f=>f.organisation))].sort((a,b)=>a.localeCompare(b,"fr"));
-  return tsv([[meta.join(" · ")],["Volet(s)","Organisation","Activités","Participations","Bénéficiaires PF","Orientations SSAAJ","APC","Tests de grossesse","Tests de syphilis"]]
-    .concat(orgs.map(o=>{const L=S.filter(f=>f.organisation===o);return [[...new Set(L.map(f=>f.volet))].join(" + "),o,L.length,somme(L,"sens_tot_total"),somme(L,"offre_tot_total"),somme(L,"orient_nb_total"),dec(somme(L,"apc_total"),2),somme(L,"diag_grossesse_total"),somme(L,"diag_syphilis_total")]})));
+  return tsv([[meta.join(" · ")],["Volet(s)","Organisation","Activités","Participations","Bénéficiaires PF","Orientations SSAAJ","APC","Tests de grossesse","Tests de syphilis","Tests autres IST","Dépistés IST","Tests de VIH"]]
+    .concat(orgs.map(o=>{const L=S.filter(f=>f.organisation===o);return [[...new Set(L.map(f=>f.volet))].join(" + "),o,L.length,somme(L,"sens_tot_total"),somme(L,"offre_tot_total"),somme(L,"orient_nb_total"),dec(somme(L,"apc_total"),2),somme(L,"diag_grossesse_total"),somme(L,"diag_syphilis_total"),somme(L,"diag_autres_ist_total"),somme(L,"depist_ist_total"),somme(L,"diag_vih_total")]})));
 }
 function exportInd(){
   const S=selection(), lignes=[["Indicateur","Désagrégation","Valeur"]];
@@ -670,11 +726,11 @@ function copier(txt){
 }
 
 // Vrai quand aucune cible n'est remplie dans config/cibles_*.csv : aucun taux n'est alors calculable
-function sansCibles(){return ![CIB_ORG,CIB_PROV].some(C=>Object.values(C).some(v=>v.some(x=>x>0)))}
+function sansCibles(){return !CIB_OV.some(r=>r[2].some(x=>x>0))}
 function noteCibles(){
   document.querySelectorAll(".note-cible").forEach(e=>{e.textContent=sansCibles()
-    ?"Les taux sont vides parce qu'aucune cible n'est encore saisie. Remplissez les fichiers config/cibles_organisation.csv et config/cibles_province.csv du dépôt GitHub : les taux apparaissent au passage suivant du robot."
-    :"Cible au prorata de la période filtrée.";e.classList.toggle("alerte-cible",sansCibles())});
+    ?"Les taux sont vides parce qu'aucune cible n'est encore saisie. Remplissez le fichier config/cibles_organisation.csv du dépôt GitHub : les taux apparaissent au passage suivant du robot."
+    :e.dataset.prov!=null?"Pas de cible par province : les cibles sont fixées par organisation et par volet (taux dans le tableau par organisation).":filtreGeo()?"Pas de taux quand une province, une ville ou une zone est filtrée : les cibles sont fixées par organisation et par volet.":"Cible au prorata de la période filtrée (volet filtré pris en compte). L'APC n'a pas de cible.";e.classList.toggle("alerte-cible",sansCibles())});
 }
 function tableTaux(el,titre,k,CIB,S){
   const p=prorata(), cles=[...new Set(Object.keys(CIB).concat(S.map(f=>f[k])))].filter(x=>!etat.f[k]||x===etat.f[k]);
@@ -684,16 +740,39 @@ function tableTaux(el,titre,k,CIB,S){
     lignes.map(([c,v])=>`<tr><td>${esc(c)}</td>${v.map(([x,t])=>`<td class="num">${n(x)}</td><td>${pastille(t)}</td>`).join("")}</tr>`).join("")+"</tbody>";
 }
 
-// Engagements spécifiques (config/engagements.csv) : [organisation, volet, engagement, cible, source, réalisé hors Kobo, remarque]
+// Dépistage IST et VIH par organisation (cibles IST et VIH de config/cibles_organisation.csv)
+function depistage(S){
+  const p=prorata(), avec=o=>CIB_ORG[o]&&(CIB_ORG[o][4]||CIB_ORG[o][5]);
+  const orgs=Object.keys(CIB_ORG).filter(avec).filter(o=>!etat.f.organisation||o===etat.f.organisation).sort((a,b)=>a.localeCompare(b,"fr"));
+  const autres=S.filter(f=>!avec(f.organisation));
+  $("#p-depist").hidden=!orgs.length&&!autres.length;
+  const cel=(v,c)=>`<td class="num">${n(v)} / ${c?n(Math.round(c)):"–"}</td><td>${c&&!filtreGeo()?pastille(v/c):'<span class="note">sans cible</span>'}</td>`;
+  $("#t-depist").innerHTML=`<thead><tr><th>Organisation</th><th class="num">IST réalisé / cible</th><th>Taux IST</th><th class="num">VIH réalisé / cible</th><th>Taux VIH</th></tr></thead><tbody>`
+    +orgs.map(o=>{const L=S.filter(f=>f.organisation===o),c=CIB_ORG[o]||[];return `<tr><td>${esc(o)}</td>${cel(somme(L,"depist_ist_total"),(c[4]||0)*p)}${cel(somme(L,"diag_vih_total"),(c[5]||0)*p)}</tr>`}).join("")
+    +(autres.length&&!etat.f.organisation?`<tr><td>Autres organisations (sans cible de dépistage)</td>${cel(somme(autres,"depist_ist_total"),0)}${cel(somme(autres,"diag_vih_total"),0)}</tr>`:"")+"</tbody>";
+}
+// Engagements spécifiques (config/engagements.csv) : [organisation, volet, engagement, cible, source, réalisé hors Kobo, remarque, type]
+// source : champ de la fiche, « champ@eng_public_fotham=code », « rapport:rap_… » (rapports mensuels, v18) ou « hors_kobo »
+function realiseEngagement(e,S){
+  const [o,v,,,src,man]=e;
+  if(!src||src==="hors_kobo")return man;
+  if(src.startsWith("rapport:")){const k=src.slice(8);
+    return somme(RAPPORTS.filter(r=>r.organisation===o&&r.idx>=etat.de&&r.idx<=etat.a&&r.statut_validation!=="Non approuvée"&&(!etat.appr||r.statut_validation==="Approuvée")),k)}
+  const [champ,cond]=src.split("@"), [ck,cv]=(cond||"").split("=");
+  return somme(S.filter(f=>f.organisation===o&&memeVolet(f.volet,v)&&(!cond||String(f[ck]||"")===cv)),champ);
+}
 function engagements(S){
-  const p=prorata(), nv=x=>String(x||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]/g,"");
-  const L=ENGAG.filter(e=>(!etat.f.organisation||e[0]===etat.f.organisation)&&(!etat.f.volet||!e[1]||nv(etat.f.volet).includes(nv(e[1]))));
-  $("#p-engag").hidden=!L.length;
-  $("#t-engag").innerHTML=L.length?`<thead><tr><th>Organisation</th><th>Engagement</th><th class="num">Cible (période)</th><th class="num">Réalisé</th><th>Taux</th><th>Mesure</th></tr></thead><tbody>`
-    +L.map(([o,v,lib,cib,src,man,rq])=>{const kobo=src&&src!=="hors_kobo";
-      const F=S.filter(f=>f.organisation===o&&(!v||nv(f.volet).includes(nv(v))));
-      const real=kobo?somme(F,src):man, c=cib!=null?cib*(kobo?p:1):null;
-      return `<tr><td>${esc(o)}</td><td>${esc(lib)}${rq?`<br><span class="note">${esc(rq)}</span>`:""}</td><td class="num">${c!=null?n(Math.round(c)):"–"}</td><td class="num">${real!=null?n(real):"–"}</td><td>${real!=null&&c?pastille(real/c):"–"}</td><td>${kobo?"Fiche Kobo":"Suivi hors Kobo (réalisé saisi à la main, cible annuelle)"}</td></tr>`}).join("")+"</tbody>":"";
+  const p=prorata();
+  const L=ENGAG.filter(e=>(!etat.f.organisation||e[0]===etat.f.organisation)&&memeVolet(etat.f.volet,e[1]));
+  const serv=L.filter(e=>(e[7]||"service")!=="public"), pub=L.filter(e=>e[7]==="public");
+  const cib=e=>e[3]!=null?e[3]*(e[4]==="hors_kobo"?1:p):null;
+  $("#p-engag").hidden=!serv.length;
+  $("#t-engag").innerHTML=serv.length?`<thead><tr><th>Organisation</th><th>Engagement</th><th class="num">Cible (période)</th><th class="num">Réalisé</th><th>Taux</th></tr></thead><tbody>`
+    +serv.map(e=>{const r=realiseEngagement(e,S),c=cib(e);
+      return `<tr><td>${esc(e[0])}</td><td class="txt">${esc(e[2])}${e[6]?`<br><span class="note">${esc(e[6])}</span>`:""}</td><td class="num">${c!=null?n(Math.round(c)):"–"}</td><td class="num">${r!=null?n(r):"–"}</td><td>${r!=null&&c?pastille(r/c):"–"}</td></tr>`}).join("")+"</tbody>":"";
+  $("#p-publics").hidden=!pub.length;
+  $("#publics").innerHTML=pub.map(e=>{const r=realiseEngagement(e,S)||0,c=cib(e)||0;
+    return `<div class="row" style="grid-template-columns:minmax(0,15em) minmax(0,1fr) 7.5em" title="${esc(e[0]+" · "+e[2])}"><span class="nm" style="white-space:normal"><b>${esc(e[0])}</b><br><span class="note" style="margin:0">${esc(e[2])}</span></span><span class="jauge" style="margin:0;height:9px"><i style="width:${c?Math.min(r/c,1)*100:0}%;background:var(--c1)"></i></span><span class="v">${n(r)} / ${n(Math.round(c))}</span></div>`}).join("");
 }
 
 function alertes(S,el){

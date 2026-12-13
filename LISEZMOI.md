@@ -5,7 +5,7 @@ Appli Android (WebView) sur le modèle de l'appli PAAF Clubs Filles, alimentée 
 ## Comment les données arrivent
 1. Chaque heure, le robot « Données Kobo vers l'appli » (onglet Actions) lit les fiches du formulaire Kobo.
 2. Il recalcule les totaux âge × sexe, les APC (facteurs dans `config/parametres.json` : Jadelle 3,8, Implanon 2,5…), les incohérences et l'audience radio (affichée à part, jamais additionnée).
-3. Il ajoute les cibles de `config/cibles_organisation.csv` et `config/cibles_province.csv`.
+3. Il ajoute les cibles de `config/cibles_organisation.csv` (par organisation et par volet) et les engagements de `config/engagements.csv`.
 4. Il chiffre le tout avec le mot de passe de l'équipe et dépose `donnees/donnees.enc` (seulement si quelque chose a changé).
 5. L'appli télécharge ce fichier à l'ouverture (ou bouton Actualiser), demande le mot de passe et le déchiffre. Sans connexion, elle garde la dernière copie.
 
@@ -72,6 +72,14 @@ Puis Actions > « Données Kobo vers l'appli » > Run workflow. Sans `KOBO_TOKEN
 - Choix de Laps (11/12/2026) : les cibles hors canevas (numérique de COSUS, dépistages IST/VIH, filles mères…) sont suivies à part, sous « Engagements spécifiques » (onglet Synthèse), et ne s'ajoutent jamais aux totaux ni aux taux.
 - Fichier `config/engagements.csv` : `organisation, volet, engagement, cible, source, realise_hors_kobo, remarque`. `source` = un total de la fiche (ex. `diag_vih_total`, `diag_syphilis_total`, `filles_meres_total`) ou `hors_kobo` ; dans ce cas le réalisé se saisit à la main dans `realise_hors_kobo` et la cible reste annuelle. Modèle : `config/engagements_exemple.csv` (lignes fictives, non lues).
 - Fiche v15 : test de VIH (âge × sexe) dans le module Diagnostic, et « dont filles mères » (F, ≤ filles sensibilisées de la même tranche) après le total des sensibilisés. Robot : groupes `diag_vih` et `filles_meres`, alerte si filles mères > sensibilisées.
+
+## Cibles validées, dépistage IST/VIH, engagements et rapport mensuel (version 2.1, fiche Kobo v18)
+
+- Cibles validées par Laps le 13/12/2026 (canevas remplis par les organisations), pour toute la campagne (01/12/2026 au 31/12/2027).
+- `config/cibles_organisation.csv` : `organisation, volet, sensibilises, au_moins_1_methode, orientes_ssaaj, depistes_ist, depistes_vih`. Une ligne par organisation **et par volet** (FOTHAM en a deux). Case vide = pas de cible. **Pas de cible APC** : l'APC se calcule depuis les quantités distribuées. `config/cibles_province.csv` est supprimé : plus de cible par province (choix de Laps), donc pas de taux quand une province, une ville ou une zone est filtrée.
+- Deux indicateurs communs avec jauge : **Dépistés IST** (test de syphilis + test des autres IST, fiche v16) et **Dépistés VIH**. Le taux ne compte que les fiches des organisations qui ont une cible.
+- `config/engagements.csv` : `organisation, volet, type, engagement, cible, source, realise_hors_kobo, remarque`. `type` = `service` (panneau « Engagements spécifiques ») ou `public` (bloc « Publics spécifiques », déjà compté dans les sensibilisés). `source` = un champ de la fiche (`eng_counseling`, `filles_meres_total`, `diag_grossesse_total`…), `champ@eng_public_fotham=code` (sensibilisés des activités FOTHAM de ce public), `rapport:rap_…` (rapports mensuels) ou `hors_kobo`.
+- Fiche v17 : module « Engagements spécifiques » (BENGI, CPJ Maniema, Elikia, FOTHAM). Fiche v18 : pour COSUS, « Type de saisie » = activité ou **rapport mensuel** (portée numérique, besoins, référés ayant atteint le service). Le robot met les rapports à part (`rapports`) : ils ne comptent jamais comme des activités ni dans la planification ; un seul rapport par organisation et par mois (le plus récent).
 
 ## Mise à jour dès qu'une fiche arrive (Kobo > Services REST)
 Le passage « toutes les heures » de GitHub est souvent sauté. Kobo peut donc lancer le robot à chaque nouvelle soumission. Les approbations ne déclenchent rien : elles sont prises en compte au passage suivant.
