@@ -141,7 +141,7 @@ details.coller{font-size:.82rem;color:var(--muted)}
       <label>Volet<select data-f="volet"></select></label>
       <label>Organisation<select data-f="organisation"></select></label>
       <label>Province<select data-f="province"></select></label>
-      <label>Ville<select data-f="ville"></select></label>
+      <label>Ville/Territoire<select data-f="ville"></select></label>
       <label>Zone de santé<select data-f="zone_sante"></select></label>
       <label>Canal<select data-f="canal"></select></label>
       <label>Du mois<select id="m-de"></select></label>
@@ -517,7 +517,7 @@ function rendre(){
   const demo=MODE==="DÉMO";
   $("#statut").className="statut"+(demo?" demo":"");
   $("#statut").innerHTML=`<b>${demo?"DONNÉES FICTIVES, DÉMONSTRATION":"SOURCE : KOBO, MISE À JOUR CHAQUE HEURE"}</b>${n(TOUTES.length)} fiches chargées · ${etat.appr?"fiches approuvées uniquement":"PROVISOIRE : inclut les fiches en attente ou non vérifiées"}`;
-  $("#pied").textContent="Tam Tam PF / 360° · version 2.1"+(demo?" · Les chiffres de démonstration ne sont pas des résultats officiels.":"");
+  $("#pied").textContent="Tam Tam PF / 360° · version 2.2"+(demo?" · Les chiffres de démonstration ne sont pas des résultats officiels.":"");
 
   // Cartes d'indicateurs avec cible
   const LAB=["Participations directes","Bénéficiaires PF (au moins une méthode)","Orientations SSAAJ","APC total","Dépistés IST","Dépistés VIH"];
@@ -730,7 +730,7 @@ function sansCibles(){return !CIB_OV.some(r=>r[2].some(x=>x>0))}
 function noteCibles(){
   document.querySelectorAll(".note-cible").forEach(e=>{e.textContent=sansCibles()
     ?"Les taux sont vides parce qu'aucune cible n'est encore saisie. Remplissez le fichier config/cibles_organisation.csv du dépôt GitHub : les taux apparaissent au passage suivant du robot."
-    :e.dataset.prov!=null?"Pas de cible par province : les cibles sont fixées par organisation et par volet (taux dans le tableau par organisation).":filtreGeo()?"Pas de taux quand une province, une ville ou une zone est filtrée : les cibles sont fixées par organisation et par volet.":"Cible au prorata de la période filtrée (volet filtré pris en compte). L'APC n'a pas de cible.";e.classList.toggle("alerte-cible",sansCibles())});
+    :e.dataset.prov!=null?"Pas de cible par province : les cibles sont fixées par organisation et par volet (taux dans le tableau par organisation).":filtreGeo()?"Pas de taux quand une province, une ville/territoire ou une zone est filtrée : les cibles sont fixées par organisation et par volet.":"Cible au prorata de la période filtrée (volet filtré pris en compte). L'APC n'a pas de cible.";e.classList.toggle("alerte-cible",sansCibles())});
 }
 function tableTaux(el,titre,k,CIB,S){
   const p=prorata(), cles=[...new Set(Object.keys(CIB).concat(S.map(f=>f[k])))].filter(x=>!etat.f[k]||x===etat.f[k]);
