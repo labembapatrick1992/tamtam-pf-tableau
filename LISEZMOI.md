@@ -81,6 +81,11 @@ Puis Actions > « Données Kobo vers l'appli » > Run workflow. Sans `KOBO_TOKEN
 - `config/engagements.csv` : `organisation, volet, type, engagement, cible, source, realise_hors_kobo, remarque`. `type` = `service` (panneau « Engagements spécifiques ») ou `public` (bloc « Publics spécifiques », déjà compté dans les sensibilisés). `source` = un champ de la fiche (`eng_counseling`, `filles_meres_total`, `diag_grossesse_total`…), `champ@eng_public_fotham=code` (sensibilisés des activités FOTHAM de ce public), `rapport:rap_…` (rapports mensuels) ou `hors_kobo`.
 - Fiche v17 : module « Engagements spécifiques » (BENGI, CPJ Maniema, Elikia, FOTHAM). Fiche v18 : pour COSUS, « Type de saisie » = activité ou **rapport mensuel** (portée numérique, besoins, référés ayant atteint le service). Le robot met les rapports à part (`rapports`) : ils ne comptent jamais comme des activités ni dans la planification ; un seul rapport par organisation et par mois (le plus récent).
 
+## Kalehe, Ville/Territoire (version 2.2, fiche Kobo v19, Planification v5)
+- Demande de Laps (14/12/2026). Le territoire de **Kalehe** (Sud-Kivu) est ajouté à la liste des villes, avec ses 3 zones de santé : Kalehe, Minova et Bunyakiri.
+- La question « Ville » s'appelle maintenant **« Ville/Territoire »** dans les deux fiches et dans le filtre de l'appli. Le nom du champ (`ville`) ne change pas : les anciennes fiches restent lues comme avant.
+- Le robot lit les libellés dans Kobo : Kalehe et ses zones apparaissent d'elles-mêmes dès que la v19 est déployée.
+
 ## Mise à jour dès qu'une fiche arrive (Kobo > Services REST)
 Le passage « toutes les heures » de GitHub est souvent sauté. Kobo peut donc lancer le robot à chaque nouvelle soumission. Les approbations ne déclenchent rien : elles sont prises en compte au passage suivant.
 1. GitHub > photo de profil > Settings > Developer settings > Personal access tokens > **Fine-grained tokens** > Generate new token.
