@@ -286,6 +286,10 @@ details.coller{font-size:.82rem;color:var(--muted)}
   </section>
 
   <section class="onglet" id="o-export" hidden>
+    <div class="panneau"><h2>Fichier de suivi Excel</h2>
+      <p class="note">Le classeur de suivi sensibilisation 360 (modèle v11) rempli avec toutes les fiches Kobo : une ligne par fiche dans « Saisie », les activités planifiées et les rapports mensuels, avec ses formules, synthèses et tableau de bord. Il contient toutes les données de la campagne, quels que soient les filtres, y compris les noms des pairs éducateurs : à partager avec prudence.</p>
+      <p class="btns"><button type="button" class="primary" id="telecharger-suivi">Télécharger le fichier de suivi (xlsx)</button></p>
+      <p class="note" id="suivi-msg" role="status"></p></div>
     <div class="panneau"><h2>Export des données agrégées</h2>
       <p class="note">Totaux par organisation pour les filtres en cours, sans noms de pairs éducateurs ni identifiants. Copiez puis collez dans Excel ou un e-mail.</p>
       <p class="btns"><button type="button" id="copier-org">Copier le tableau par organisation</button><button type="button" id="copier-ind">Copier les indicateurs</button></p>
@@ -439,13 +443,48 @@ function charger(mdp){
 }
 // Même format que l'appli PAAF : PBKDF2-SHA256 + AES-256-GCM, contenu compressé (deflate)
 const b64=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
-async function dechiffrer(texte,mdp){
+async function dechiffrerOctets(texte,mdp){
   const f=JSON.parse(texte); if(f.format!=="paaf-enc-1")throw new Error("format");
   const base=await crypto.subtle.importKey("raw",new TextEncoder().encode(mdp),"PBKDF2",false,["deriveKey"]);
   const cle=await crypto.subtle.deriveKey({name:"PBKDF2",salt:b64(f.salt),iterations:f.iter,hash:"SHA-256"},base,{name:"AES-GCM",length:256},false,["decrypt"]);
   let clair=await crypto.subtle.decrypt({name:"AES-GCM",iv:b64(f.iv)},cle,b64(f.ct));
   if(f.z)clair=await new Response(new Blob([clair]).stream().pipeThrough(new DecompressionStream("deflate"))).arrayBuffer();
-  return JSON.parse(new TextDecoder().decode(clair));
+  return clair;
+}
+async function dechiffrer(texte,mdp){return JSON.parse(new TextDecoder().decode(await dechiffrerOctets(texte,mdp)))}
+// Fichier de suivi Excel (appli 2.4) : produit et chiffré par le robot, publié sur la branche fichier-suivi du dépôt
+const URL_SUIVI=(window.TTPF_SUIVI_URL||URL_DONNEES.replace(/\/main\/donnees\/donnees\.enc(\?.*)?$/,"/fichier-suivi/suivi.enc")).trim();
+const MIME_XLSX="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+function enregistrerFichier(nom,octets){
+  if(window.TTPF_ANDROID&&TTPF_ANDROID.enregistrer){ // APK : le téléphone demande où enregistrer (Téléchargements par défaut)
+    let bin="";const u=new Uint8Array(octets);for(let i=0;i<u.length;i+=32768)bin+=String.fromCharCode.apply(null,u.subarray(i,i+32768));
+    TTPF_ANDROID.enregistrer(nom,MIME_XLSX,btoa(bin));return "android";
+  }
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([octets],{type:MIME_XLSX}));a.download=nom;
+  document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);return "web";
+}
+window.ttpfFichierEnregistre=ok=>{$("#suivi-msg").textContent=ok?"Fichier enregistré sur le téléphone. Ouvrez-le avec Excel ou WPS Office.":"Enregistrement annulé ou refusé par le téléphone."};
+async function telechargerSuivi(){
+  const msg=t=>$("#suivi-msg").textContent=t, b=$("#telecharger-suivi");
+  if(!URL_SUIVI||!URL_DONNEES){msg("Disponible avec les vraies données (pas dans la démonstration).");return}
+  const mdp=sessionMdp||lire(CLE_MDP);
+  if(!mdp){msg("Rouvrez l'appli avec le mot de passe de l'équipe.");return}
+  b.disabled=true;msg("Téléchargement du fichier de suivi…");
+  try{
+    const r=await fetch(URL_SUIVI+(URL_SUIVI.includes("?")?"&":"?")+"t="+Date.now(),{cache:"no-store"});
+    if(r.status===404)throw new Error("absent");
+    if(!r.ok)throw new Error("reseau");
+    const texte=await r.text(), f=JSON.parse(texte);
+    msg("Déchiffrement…");
+    const octets=await dechiffrerOctets(texte,mdp);
+    const jour=String(f.maj||new Date().toISOString()).slice(0,10);
+    const ou=enregistrerFichier("Suivi_sensibilisation_360_Tam_Tam_PF_"+jour+".xlsx",octets);
+    const quand=f.maj?" (données du "+new Date(f.maj).toLocaleString("fr-FR",{dateStyle:"long",timeStyle:"short"})+")":"";
+    msg(ou==="android"?"Choisissez où enregistrer le fichier"+quand+".":"Fichier téléchargé"+quand+". Ouvrez-le avec Excel : les totaux se recalculent à l'ouverture.");
+  }catch(e){
+    msg(e.message==="absent"?"Le fichier de suivi n'est pas encore produit : il le sera au prochain passage du robot (au plus tard dans l'heure).":
+      e.message==="reseau"||e instanceof TypeError?"Pas de connexion. Réessayez quand le téléphone est en ligne.":"Impossible d'ouvrir le fichier (mot de passe changé ?). Rouvrez l'appli puis réessayez.");
+  }finally{b.disabled=false}
 }
 let sessionMdp=null;
 
@@ -540,7 +579,7 @@ function rendre(){
   const demo=MODE==="DÉMO";
   $("#statut").className="statut"+(demo?" demo":"");
   $("#statut").innerHTML=`<b>${demo?"DONNÉES FICTIVES, DÉMONSTRATION":"SOURCE : KOBO, MISE À JOUR CHAQUE HEURE"}</b>${n(TOUTES.length)} fiches chargées · ${etat.appr?"fiches approuvées uniquement":"PROVISOIRE : inclut les fiches en attente ou non vérifiées"}`;
-  $("#pied").textContent="Tam Tam PF / 360° · version 2.3"+(demo?" · Les chiffres de démonstration ne sont pas des résultats officiels.":"");
+  $("#pied").textContent="Tam Tam PF / 360° · version 2.4"+(demo?" · Les chiffres de démonstration ne sont pas des résultats officiels.":"");
 
   // Cartes d'indicateurs avec cible
   const LAB=["Participations directes","Bénéficiaires PF (au moins une méthode)","Orientations SSAAJ","APC total","Dépistés IST","Dépistés VIH"];
@@ -876,6 +915,7 @@ $("#filtres").addEventListener("change",e=>{
 });
 $("#btn-reinit").addEventListener("click",()=>{etat.f={};etat.de=0;etat.a=PER.length-1;etat.appr=true;garder();remplirFiltres();rendre()});
 $("#btn-actualiser").addEventListener("click",()=>charger());
+$("#telecharger-suivi").addEventListener("click",telechargerSuivi);
 $("#copier-org").addEventListener("click",()=>copier(exportOrg()));
 $("#copier-ind").addEventListener("click",()=>copier(exportInd()));
 $("#copier-planif").addEventListener("click",()=>{copier(exportPlanif());setTimeout(()=>$("#copie-planif").textContent=$("#copie-msg").textContent,300)});
