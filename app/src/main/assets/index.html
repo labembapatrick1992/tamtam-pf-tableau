@@ -490,6 +490,8 @@ function cibleTotale(p){
 const STATUTS=[[1.1,"ok","En avance"],[.9,"tps","Dans les temps"],[-1,"bad","En retard"]];
 const statut=t=>STATUTS.find(x=>t>=x[0]);
 const classe=t=>statut(t)[1];
+// Taux de réalisation des activités planifiées (plafonné à 100 %) : seuils d'avant la 2.3, vert à 90 %, ocre de 60 à 89 %, rouge sous 60 %
+const classePlanif=t=>t>=.9?"ok":t>=.6?"warn":"bad";
 const pastille=t=>t==null?'<span class="note">sans cible</span>':`<span class="pct ${classe(t)}" title="${statut(t)[2]}">${Math.round(t*100)} %</span>`;
 
 function barres(el,items,max,fmt){
@@ -661,7 +663,7 @@ const statutP=(p,R)=>R.has(p.code)?"r":p.jour&&p.jour<AUJ?"n":"a";
 function bilan(L,R){const b={p:L.length,r:0,n:0,a:0};L.forEach(p=>b[statutP(p,R)]++);b.t=b.r+b.n?b.r/(b.r+b.n):null;return b}
 const lundi=d=>{const x=new Date(d);x.setDate(x.getDate()-((x.getDay()+6)%7));return x};
 const empile=b=>b.p?`<span class="empile" role="img" aria-label="${b.r} réalisées, ${b.n} non réalisées, ${b.a} à venir"><i class="r" style="width:${b.r/b.p*100}%"></i><i class="n" style="width:${b.n/b.p*100}%"></i></span>`:"";
-const colsB=b=>`<td class="num">${n(b.p)}</td><td class="num">${n(b.r)}</td><td class="num">${n(b.n)}</td><td class="num">${n(b.a)}</td><td>${b.t==null?'<span class="note">—</span>':`<span class="pct ${classe(b.t)}">${Math.round(b.t*100)} %</span>`}</td>`;
+const colsB=b=>`<td class="num">${n(b.p)}</td><td class="num">${n(b.r)}</td><td class="num">${n(b.n)}</td><td class="num">${n(b.a)}</td><td>${b.t==null?'<span class="note">—</span>':`<span class="pct ${classePlanif(b.t)}">${Math.round(b.t*100)} %</span>`}</td>`;
 const enteteB=t=>`<thead><tr><th>${t}</th><th class="num">Planifiées</th><th class="num">Réalisées</th><th class="num">Non réalisées</th><th class="num">À venir</th><th>Taux</th></tr></thead>`;
 function semaines(L,R){
   const g={};L.filter(p=>p.jour).forEach(p=>{const l=lundi(p.jour),c=iso(l);(g[c]||(g[c]={l,L:[]})).L.push(p)});
