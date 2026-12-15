@@ -9,23 +9,14 @@
 name: Données Kobo vers l'appli
 
 on:
-  schedule:
-    - cron: "23 * * * *"
   workflow_dispatch:
   # Déclenché par Kobo à chaque nouvelle fiche (Paramètres > Services REST, voir LISEZMOI.md).
-  repository_dispatch:
-    types: [kobo]
-  push:
-    branches: [main]
-    paths:
-      - 'config/**'
-      - 'outils/kobo_vers_appli.py'
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
-  group: donnees
+  group: diagnostic
   cancel-in-progress: false
 
 jobs:
@@ -45,13 +36,4 @@ jobs:
           KOBO_UID_PLANIF: ${{ secrets.KOBO_UID_PLANIF }}
           KOBO_SERVER: ${{ vars.KOBO_SERVER }}
           TTPF_MOT_DE_PASSE: ${{ secrets.TTPF_MOT_DE_PASSE }}
-        run: python outils/kobo_vers_appli.py
-      - name: Déposer le fichier chiffré
-        run: |
-          [ -d donnees ] || { echo "Aucun fichier de données produit."; exit 0; }
-          git add donnees/
-          if git diff --cached --quiet; then echo "Rien de nouveau."; exit 0; fi
-          git -c user.name="robot-donnees" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
-            commit -m "Données Kobo du $(TZ=Africa/Kinshasa date '+%d/%m/%Y %H:%M')"
-          git pull --rebase -q origin main
-          git push -q origin HEAD:main
+        run: python outils/diagnostic_circuit.py
