@@ -86,6 +86,13 @@ Puis Actions > « Données Kobo vers l'appli » > Run workflow. Sans `KOBO_TOKEN
 - La question « Ville » s'appelle maintenant **« Ville/Territoire »** dans les deux fiches et dans le filtre de l'appli. Le nom du champ (`ville`) ne change pas : les anciennes fiches restent lues comme avant.
 - Le robot lit les libellés dans Kobo : Kalehe et ses zones apparaissent d'elles-mêmes dès que la v19 est déployée.
 
+## Attendu à ce jour et organisations ayant soumis (version 2.3)
+- Demandes de Laps (15/12/2026). La période par défaut couvre **toute la campagne** (01/12/2026 au 31/12/2027) ; les réglages déjà enregistrés sur les appareils sont remis à toute la campagne une fois.
+- Chaque carte garde la cible de la période et ajoute une jauge **« Attendu à ce jour »** : cible de la campagne × jours de la période déjà écoulés (aujourd'hui compris) ÷ jours de la campagne. Code couleur : **en avance** à 110 % et plus, **dans les temps** de 90 à 110 %, **en retard** sous 90 %. Les tableaux par organisation, le dépistage, les engagements et les alertes utilisent aussi l'attendu à ce jour.
+- Un bandeau indique combien d'organisations ont envoyé des fiches pour la période (« 1 organisation sur 16 ») ; les cartes affichent aussi le pourcentage calculé sur ces seules organisations.
+- `config/cibles_organisation.csv` : `organisation, volet, sensibilises, nouvelles_utilisatrices, anciennes_utilisatrices, orientes_ssaaj, depistes_ist, depistes_vih`. La cible « au moins une méthode » = **nouvelles + anciennes** (la fiche Kobo ne les distingue pas ; choix de Laps). L'ancien format avec `au_moins_1_methode` reste lu.
+- Les alertes signalent les cibles impossibles (méthodes ou orientés au-dessus des sensibilisés), à faire corriger par l'organisation : aujourd'hui FOTHAM, Campagne 360°.
+
 ## Mise à jour dès qu'une fiche arrive (Kobo > Services REST)
 Le passage « toutes les heures » de GitHub est souvent sauté. Kobo peut donc lancer le robot à chaque nouvelle soumission. Les approbations ne déclenchent rien : elles sont prises en compte au passage suivant.
 1. GitHub > photo de profil > Settings > Developer settings > Personal access tokens > **Fine-grained tokens** > Generate new token.
