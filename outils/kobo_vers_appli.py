@@ -84,9 +84,9 @@ def lire_cibles(chemin="config/cibles_organisation.csv"):
     """Cibles de toute la campagne, par organisation ET par volet (décision du 11/12/2026 : plus de cibles par province).
     CSV : organisation, volet, sensibilises, nouvelles_utilisatrices, anciennes_utilisatrices, orientes_ssaaj,
     depistes_ist, depistes_vih (case vide = pas de cible ; pas de cible APC : l'APC se calcule depuis les quantités).
-    Depuis l'appli 2.3, la cible « au moins une méthode » = nouvelles utilisatrices seulement ; les anciennes sont
-    suivies à part (ancien format avec la colonne au_moins_1_methode encore lu).
-    Sortie : [organisation, volet, sens, méthode (nouvelles), orientés, APC (None), IST, VIH, anciennes utilisatrices]."""
+    La cible « au moins une méthode » = nouvelles + anciennes utilisatrices (la fiche Kobo ne les distingue pas ;
+    choix de Laps du 15/12/2026). L'ancien format avec la colonne au_moins_1_methode est encore lu.
+    Sortie : [organisation, volet, sens, méthode (nouvelles + anciennes), orientés, APC (None), IST, VIH, anciennes utilisatrices]."""
     chemin = os.path.join(RACINE, chemin)
     if not os.path.exists(chemin):
         return []
@@ -95,8 +95,9 @@ def lire_cibles(chemin="config/cibles_organisation.csv"):
         for l in csv.DictReader(fh):
             o = (l.get("organisation") or "").strip()
             if o:
-                if "nouvelles_utilisatrices" in l:
-                    l["au_moins_1_methode"] = l["nouvelles_utilisatrices"]
+                if "nouvelles_utilisatrices" in l:  # cible méthodes = nouvelles + anciennes (choix de Laps, 15/12/2026)
+                    nv, an = nombre_csv(l.get("nouvelles_utilisatrices")), nombre_csv(l.get("anciennes_utilisatrices"))
+                    l["au_moins_1_methode"] = str((nv or 0) + (an or 0)) if nv is not None or an is not None else ""
                 sortie.append([o, (l.get("volet") or "").strip()] + [nombre_csv(l.get(c)) for c in CIBLES_COLONNES]
                               + [nombre_csv(l.get("anciennes_utilisatrices"))])
     return sortie
