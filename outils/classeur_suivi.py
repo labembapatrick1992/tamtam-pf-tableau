@@ -108,8 +108,66 @@ def agrandir(wb, nouvelle):
                     d._style = copy(c._style)
 
 
-def remplir(entetes, lignes, planif=None, rapports=None, debut=None, fin=None, maj=None, racine="."):
-    """Renvoie le classeur rempli (octets .xlsx)."""
+def mois_campagne(wb, d0, d1):
+    """Synthèse mois : le modèle a 12 lignes de mois (5 à 16). Ajoute les mois manquants de la campagne
+    (13 mois de décembre 2026 à décembre 2027) en décalant les lignes Total et Écart."""
+    from copy import copy
+    from openpyxl.formula.translate import Translator
+    ws = wb["Synthèse mois"]
+    n = (d1.year - d0.year) * 12 + d1.month - d0.month + 1
+    plus = n - 12
+    if plus <= 0:
+        return
+    dernier, total, ecart = 16, 17, 18
+    ncol = ws.max_column
+    garde = {r: [(ws.cell(r, c).value, copy(ws.cell(r, c)._style)) for c in range(1, ncol + 1)] for r in (total, ecart)}
+    hauteurs = {r: ws.row_dimensions[r].height for r in (dernier, total, ecart)}
+    for k in range(1, plus + 1):
+        r = dernier + k
+        for c in range(1, ncol + 1):
+            src = ws.cell(dernier, c)
+            d = ws.cell(r, c)
+            d.value = Translator(src.value, origin=src.coordinate).translate_formula(d.coordinate) \
+                if isinstance(src.value, str) and src.value.startswith("=") else src.value
+            d._style = copy(src._style)
+        ws.cell(r, 1).value = f"=EDATE(Paramètres!$G$4,{11 + k})"
+        ws.row_dimensions[r].height = hauteurs[dernier]
+    for r in (total, ecart):
+        for c, (v, st) in enumerate(garde[r], start=1):
+            d = ws.cell(r + plus, c)
+            if isinstance(v, str) and v.startswith("="):
+                v = Translator(v, origin=ws.cell(r, c).coordinate).translate_formula(d.coordinate)
+                if r == ecart:  # =B17-SUM(B5:B16) -> =B18-SUM(B5:B17) (le début de la plage reste en ligne 5)
+                    v = re.sub(r"SUM\(([A-Z]+)\d+:([A-Z]+)(\d+)\)", lambda m: f"SUM({m[1]}5:{m[2]}{m[3]})", v)
+            d.value = v
+            d._style = st
+        ws.row_dimensions[r + plus].height = hauteurs[r]
+    ws["A1"] = "Indicateurs par mois de la campagne (à partir de Paramètres!G4)"
+    ws["A2"] = f"L'écart en bas compte les activités hors de ces {n} mois ou sans date."
+
+
+def semaines_campagne(wb, d0, d1):
+    """Synthèse planification : prolonge le suivi hebdomadaire (53 semaines dans le modèle, lignes 7 à 59)
+    jusqu'à la fin de la campagne."""
+    from copy import copy
+    from openpyxl.formula.translate import Translator
+    ws = wb["Synthèse planification"]
+    lundi0 = d0 - dt.timedelta(days=d0.weekday())
+    n = (d1 - lundi0).days // 7 + 1
+    for r in range(60, 7 + n):
+        for c in range(1, 7):
+            src, d = ws.cell(59, c), ws.cell(r, c)
+            if d.value not in (None, ""):
+                return  # ne jamais écraser une autre partie de l'onglet
+            d.value = Translator(src.value, origin=src.coordinate).translate_formula(d.coordinate) \
+                if isinstance(src.value, str) and src.value.startswith("=") else src.value
+            d._style = copy(src._style)
+
+
+def remplir(entetes, lignes, planif=None, rapports=None, debut=None, fin=None, maj=None, racine=".", cibles=None):
+    """Renvoie le classeur rempli (octets .xlsx).
+    cibles = sortie de lire_cibles() : [organisation, volet, sensibilisés, méthode (nouvelles + anciennes), orientés,
+    APC, IST, VIH, anciennes] ; elles remplacent l'onglet Cibles du modèle (config/cibles_organisation.csv fait foi)."""
     import openpyxl
     from openpyxl.utils import column_index_from_string as ci
     wb = openpyxl.load_workbook(os.path.join(racine, MODELE))
@@ -167,9 +225,36 @@ def remplir(entetes, lignes, planif=None, rapports=None, debut=None, fin=None, m
         for col, champ in ((3, "rap_num_portee"), (5, "rap_jeunes_besoin"), (6, "rap_referes_service")):
             ws.cell(row=r, column=col, value=valeur(x.get(champ))).number_format = "# ##0"
 
+    if cibles:
+        ws = wb["Cibles"]
+        for r in range(5, 25):
+            for c in range(1, 8):
+                ws.cell(row=r, column=c).value = None
+        for i, l in enumerate(cibles[:20]):
+            vals = [l[0], volet(l[1]), l[2], l[3], l[4], l[6], l[7]]
+            for k, v in enumerate(vals):
+                ws.cell(row=5 + i, column=1 + k, value=valeur(v) if k >= 2 else v)
+        ws["A2"] = ("Cibles validées (copie de config/cibles_organisation.csv, mise à jour par le robot). Une ligne par "
+                    "organisation et par volet (FOTHAM a deux lignes). « Ont reçu au moins une méthode » = nouvelles + "
+                    "anciennes utilisatrices (choix de Laps du 15/12/2026). Pas de cible APC ni de cible par province. "
+                    "Les synthèses ramènent la cible à la période choisie (prorata de la durée de la campagne).")
+
     # Période : toute la campagne (au lieu de l'année 2027 du modèle), comme l'appli depuis la 2.3
     d0, d1 = date_xl(debut), date_xl(fin)
     if d0 and d1:
+        # Début de la campagne dans Paramètres!G4 : la Synthèse mois et le suivi hebdomadaire partent de décembre 2026
+        wb["Paramètres"]["G4"] = d0
+        wb["Paramètres"]["G3"] = "Début de la campagne (1er jour du 1er mois)"
+        # Prorata des cibles = part de la durée de la campagne (et non plus d'une année civile)
+        annee = "(DATE(YEAR(Paramètres!$G$4)+1,1,1)-Paramètres!$G$4)"
+        duree = f"(DATE({d1.year},{d1.month},{d1.day})-DATE({d0.year},{d0.month},{d0.day})+1)"
+        for s_ in wb:
+            for ligne in s_.iter_rows():
+                for c in ligne:
+                    if isinstance(c.value, str) and annee in c.value:
+                        c.value = c.value.replace(annee, duree)
+        mois_campagne(wb, d0, d1)
+        semaines_campagne(wb, d0, d1)
         for s in wb:
             if s.title != "Tableau de bord" and not s.title.startswith("Synthèse"):
                 continue

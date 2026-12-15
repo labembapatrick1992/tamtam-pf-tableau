@@ -384,7 +384,8 @@ def classeur_suivi(donnees, empreinte, mdp):
                 h.update(fh.read())
         maj = dt.datetime.now(dt.timezone(dt.timedelta(hours=1))).strftime("%Y-%m-%dT%H:%M:%S+01:00")
         xlsx = cs.remplir(donnees["entetes"], donnees["lignes"], donnees.get("planification"), donnees.get("rapports"),
-                          donnees.get("debut"), donnees.get("fin"), maj, RACINE)
+                          donnees.get("debut"), donnees.get("fin"), maj, RACINE,
+                          donnees.get("cibles_organisation"))
         dossier = os.path.join(RACINE, "sortie")
         os.makedirs(dossier, exist_ok=True)
         with open(os.path.join(dossier, "suivi.enc"), "w", encoding="ascii") as fh:
