@@ -20,6 +20,8 @@ on:
     paths:
       - 'config/**'
       - 'outils/kobo_vers_appli.py'
+      - 'outils/classeur_suivi.py'
+      - 'modeles/**'
 
 permissions:
   contents: write
@@ -37,7 +39,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install "cryptography==44.0.0" "requests==2.32.3"
+      - run: pip install "cryptography==44.0.0" "requests==2.32.3" "openpyxl==3.1.5"
       - name: Lire Kobo, calculer et chiffrer
         env:
           KOBO_TOKEN: ${{ secrets.KOBO_TOKEN }}
@@ -55,3 +57,16 @@ jobs:
             commit -m "Données Kobo du $(TZ=Africa/Kinshasa date '+%d/%m/%Y %H:%M')"
           git pull --rebase -q origin main
           git push -q origin HEAD:main
+      - name: Publier le fichier de suivi Excel (branche fichier-suivi)
+        # Un seul commit, remplacé à chaque fois : le fichier (environ 1 Mo chiffré) ne s'accumule pas dans l'historique.
+        run: |
+          [ -f sortie/suivi.enc ] || { echo "Pas de fichier de suivi produit."; exit 0; }
+          ancienne=""
+          if git fetch -q --depth=1 origin fichier-suivi 2>/dev/null; then ancienne=$(git show FETCH_HEAD:empreinte_suivi.txt 2>/dev/null || true); fi
+          if [ "$ancienne" = "$(cat sortie/empreinte_suivi.txt)" ]; then echo "Fichier de suivi inchangé."; exit 0; fi
+          a=$(git hash-object -w sortie/suivi.enc); b=$(git hash-object -w sortie/empreinte_suivi.txt)
+          arbre=$(printf '100644 blob %s\tsuivi.enc\n100644 blob %s\tempreinte_suivi.txt\n' "$a" "$b" | git mktree)
+          commit=$(git -c user.name="robot-donnees" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit-tree "$arbre" -m "Fichier de suivi du $(TZ=Africa/Kinshasa date '+%d/%m/%Y %H:%M')")
+          git push -q -f origin "$commit:refs/heads/fichier-suivi"
+          echo "Fichier de suivi publié."

@@ -93,6 +93,13 @@ Puis Actions > « Données Kobo vers l'appli » > Run workflow. Sans `KOBO_TOKEN
 - `config/cibles_organisation.csv` : `organisation, volet, sensibilises, nouvelles_utilisatrices, anciennes_utilisatrices, orientes_ssaaj, depistes_ist, depistes_vih`. La cible « au moins une méthode » = **nouvelles + anciennes** (la fiche Kobo ne les distingue pas ; choix de Laps). L'ancien format avec `au_moins_1_methode` reste lu.
 - Les alertes signalent les cibles impossibles (méthodes ou orientés au-dessus des sensibilisés), à faire corriger par l'organisation : aujourd'hui FOTHAM, Campagne 360°.
 
+## Fichier de suivi Excel téléchargeable (version 2.4)
+- Demande de Laps (15/12/2026). Onglet **Indicateurs et export** > « Télécharger le fichier de suivi (xlsx) ».
+- À chaque passage, le robot remplit le modèle `modeles/Suivi_sensibilisation_360_Tam_Tam_PF_v11.xlsx` (`outils/classeur_suivi.py`) : **Saisie** (une ligne par fiche Kobo, à partir de la ligne 4), **Planification** (à partir de la ligne 5), **Rapports mensuels** (COSUS, jamais comptés comme activités) et **Cibles** (copie de `config/cibles_organisation.csv`). Formules, listes, alertes, synthèses et tableau de bord sont gardés ; au-delà de 500 fiches les plages sont agrandies. Période : toute la campagne (Paramètres!G4 = début, Synthèse mois sur 13 mois, prorata des cibles sur la durée de la campagne). Les noms des pairs éducateurs sont gardés (choix de Laps).
+- Le fichier est chiffré (même format et même mot de passe que `donnees.enc`) et publié sur la branche **`fichier-suivi`** : un seul commit, remplacé à chaque changement, pour que le dépôt ne grossisse pas. L'appli lit `…/fichier-suivi/suivi.enc` (ou `window.TTPF_SUIVI_URL`).
+- Sur l'APK, le téléphone demande où enregistrer le fichier (Téléchargements par défaut) ; aucune permission n'est demandée. Les formules n'ont pas de valeurs en cache : Excel, WPS, LibreOffice et Google Sheets les recalculent à l'ouverture.
+- Pour changer le modèle (nouvelle version du classeur), remplacer le fichier dans `modeles/` en gardant les mêmes colonnes, ou adapter `outils/classeur_suivi.py`.
+
 ## Mise à jour dès qu'une fiche arrive (Kobo > Services REST)
 Le passage « toutes les heures » de GitHub est souvent sauté. Kobo peut donc lancer le robot à chaque nouvelle soumission. Les approbations ne déclenchent rien : elles sont prises en compte au passage suivant.
 1. GitHub > photo de profil > Settings > Developer settings > Personal access tokens > **Fine-grained tokens** > Generate new token.

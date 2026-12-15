@@ -355,15 +355,46 @@ def construire_rapports(rapports):
 
 
 def chiffrer(donnees, mdp):
+    clair = zlib.compress(json.dumps(donnees, ensure_ascii=False, separators=(",", ":")).encode("utf-8"), 9)
+    return chiffrer_octets(clair, mdp, 1)
+
+
+def chiffrer_octets(clair, mdp, z=0):
+    """Format paaf-enc-1. z = 1 si le contenu est déjà compressé zlib (données JSON), 0 pour un fichier .xlsx (déjà zippé)."""
     from cryptography.hazmat.primitives import hashes
     from cryptography.hazmat.primitives.ciphers.aead import AESGCM
     from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
-    clair = zlib.compress(json.dumps(donnees, ensure_ascii=False, separators=(",", ":")).encode("utf-8"), 9)
     sel, iv = os.urandom(16), os.urandom(12)
     cle = PBKDF2HMAC(algorithm=hashes.SHA256(), length=32, salt=sel, iterations=ITERATIONS).derive(mdp.encode("utf-8"))
     b64 = lambda b: base64.b64encode(b).decode("ascii")
-    return {"format": "paaf-enc-1", "kdf": "PBKDF2-SHA256", "iter": ITERATIONS, "z": 1,
+    return {"format": "paaf-enc-1", "kdf": "PBKDF2-SHA256", "iter": ITERATIONS, "z": z,
             "salt": b64(sel), "iv": b64(iv), "ct": b64(AESGCM(cle).encrypt(iv, clair, None))}
+
+
+def classeur_suivi(donnees, empreinte, mdp):
+    """Classeur de suivi Excel rempli (outils/classeur_suivi.py), chiffré dans sortie/suivi.enc.
+    Le workflow le publie sur la branche fichier-suivi (un seul commit, remplacé à chaque fois : pas d'historique
+    qui grossit), seulement si sortie/empreinte_suivi.txt a changé. Une erreur ici ne bloque pas les données de l'appli."""
+    try:
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import classeur_suivi as cs
+        h = hashlib.sha256(empreinte.encode())
+        for f in (cs.MODELE, os.path.join("outils", "classeur_suivi.py")):
+            with open(os.path.join(RACINE, f), "rb") as fh:
+                h.update(fh.read())
+        maj = dt.datetime.now(dt.timezone(dt.timedelta(hours=1))).strftime("%Y-%m-%dT%H:%M:%S+01:00")
+        xlsx = cs.remplir(donnees["entetes"], donnees["lignes"], donnees.get("planification"), donnees.get("rapports"),
+                          donnees.get("debut"), donnees.get("fin"), maj, RACINE,
+                          donnees.get("cibles_organisation"))
+        dossier = os.path.join(RACINE, "sortie")
+        os.makedirs(dossier, exist_ok=True)
+        with open(os.path.join(dossier, "suivi.enc"), "w", encoding="ascii") as fh:
+            json.dump(dict(chiffrer_octets(xlsx, mdp, 0), maj=maj), fh)
+        with open(os.path.join(dossier, "empreinte_suivi.txt"), "w") as fh:
+            fh.write(h.hexdigest() + "\n")
+        print(f"Classeur de suivi : {len(donnees['lignes'])} fiches, {len(xlsx) // 1024} Ko (sortie/suivi.enc).")
+    except Exception as e:
+        print(f"ATTENTION : classeur de suivi non produit ({type(e).__name__} : {e}).")
 
 
 def main():
@@ -413,6 +444,7 @@ def main():
     if not demo and planif is not None:
         donnees["planification"] = {"entetes": ENTETES_PLANIF, "lignes": planif}
     empreinte = hashlib.sha256(json.dumps(donnees, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()
+    classeur_suivi(donnees, empreinte, mdp)
     chemin_emp = os.path.join(RACINE, "donnees", "empreinte.txt")
     os.makedirs(os.path.dirname(chemin_emp), exist_ok=True)
     ancienne = open(chemin_emp).read().strip() if os.path.exists(chemin_emp) else ""
