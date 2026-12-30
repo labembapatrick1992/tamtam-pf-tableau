@@ -86,6 +86,10 @@ Puis Actions > « Données Kobo vers l'appli » > Run workflow. Sans `KOBO_TOKEN
 - La question « Ville » s'appelle maintenant **« Ville/Territoire »** dans les deux fiches et dans le filtre de l'appli. Le nom du champ (`ville`) ne change pas : les anciennes fiches restent lues comme avant.
 - Le robot lit les libellés dans Kobo : Kalehe et ses zones apparaissent d'elles-mêmes dès que la v19 est déployée.
 
+## Sakania (fiche Kobo v21, Planification v7, classeur v12)
+- Demande de Laps (30/12/2026). Le territoire de **Sakania** (Haut-Katanga) est ajouté à la liste Ville/Territoire, avec sa zone de santé Sakania (17 aires dans la pyramide sanitaire).
+- L'appli lit les libellés dans Kobo : Sakania apparaît dans les filtres dès la première fiche envoyée. Seul le modèle du fichier de suivi Excel change dans le dépôt.
+
 ## Attendu à ce jour et organisations ayant soumis (version 2.3)
 - Demandes de Laps (15/12/2026). La période par défaut couvre **toute la campagne** (01/12/2026 au 31/12/2027) ; les réglages déjà enregistrés sur les appareils sont remis à toute la campagne une fois.
 - Chaque carte garde la cible de la période et ajoute une jauge **« Attendu à ce jour »** : cible de la campagne × jours de la période déjà écoulés (aujourd'hui compris) ÷ jours de la campagne. Code couleur : **en avance** à 110 % et plus, **dans les temps** de 90 à 110 %, **en retard** sous 90 %. Les tableaux par organisation, le dépistage, les engagements et les alertes utilisent aussi l'attendu à ce jour.
@@ -95,7 +99,7 @@ Puis Actions > « Données Kobo vers l'appli » > Run workflow. Sans `KOBO_TOKEN
 
 ## Fichier de suivi Excel téléchargeable (version 2.4)
 - Demande de Laps (15/12/2026). Onglet **Indicateurs et export** > « Télécharger le fichier de suivi (xlsx) ».
-- À chaque passage, le robot remplit le modèle `modeles/Suivi_sensibilisation_360_Tam_Tam_PF_v11.xlsx` (`outils/classeur_suivi.py`) : **Saisie** (une ligne par fiche Kobo, à partir de la ligne 4), **Planification** (à partir de la ligne 5), **Rapports mensuels** (COSUS, jamais comptés comme activités) et **Cibles** (copie de `config/cibles_organisation.csv`). Formules, listes, alertes, synthèses et tableau de bord sont gardés ; au-delà de 500 fiches les plages sont agrandies. Période : toute la campagne (Paramètres!G4 = début, Synthèse mois sur 13 mois, prorata des cibles sur la durée de la campagne). Les noms des pairs éducateurs sont gardés (choix de Laps).
+- À chaque passage, le robot remplit le modèle `modeles/Suivi_sensibilisation_360_Tam_Tam_PF_v12.xlsx` (`outils/classeur_suivi.py`) : **Saisie** (une ligne par fiche Kobo, à partir de la ligne 4), **Planification** (à partir de la ligne 5), **Rapports mensuels** (COSUS, jamais comptés comme activités) et **Cibles** (copie de `config/cibles_organisation.csv`). Formules, listes, alertes, synthèses et tableau de bord sont gardés ; au-delà de 500 fiches les plages sont agrandies. Période : toute la campagne (Paramètres!G4 = début, Synthèse mois sur 13 mois, prorata des cibles sur la durée de la campagne). Les noms des pairs éducateurs sont gardés (choix de Laps).
 - Le fichier est chiffré (même format et même mot de passe que `donnees.enc`) et publié sur la branche **`fichier-suivi`** : un seul commit, remplacé à chaque changement, pour que le dépôt ne grossisse pas. L'appli lit `…/fichier-suivi/suivi.enc` (ou `window.TTPF_SUIVI_URL`).
 - Sur l'APK, le téléphone demande où enregistrer le fichier (Téléchargements par défaut) ; aucune permission n'est demandée. Les formules n'ont pas de valeurs en cache : Excel, WPS, LibreOffice et Google Sheets les recalculent à l'ouverture.
 - Pour changer le modèle (nouvelle version du classeur), remplacer le fichier dans `modeles/` en gardant les mêmes colonnes, ou adapter `outils/classeur_suivi.py`.
