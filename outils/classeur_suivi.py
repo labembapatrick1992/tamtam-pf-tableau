@@ -2,7 +2,7 @@
 """
 Classeur de suivi Excel rempli automatiquement (appli 2.4).
 
-À chaque passage, le robot (outils/kobo_vers_appli.py) part du modèle modeles/Suivi_sensibilisation_360_Tam_Tam_PF_v11.xlsx
+À chaque passage, le robot (outils/kobo_vers_appli.py) part du modèle modeles/Suivi_sensibilisation_360_Tam_Tam_PF_v12.xlsx
 et remplit :
   - l'onglet Saisie : une ligne par fiche Kobo d'activité (à partir de la ligne 4 ; la ligne 3 reste l'EXEMPLE non compté) ;
   - l'onglet Planification : une ligne par activité planifiée (à partir de la ligne 5 ; la ligne 4 reste l'EXEMPLE) ;
@@ -15,7 +15,7 @@ Le fichier est ensuite chiffré (même format et même mot de passe que donnees.
 """
 import datetime as dt, io, os, re
 
-MODELE = os.path.join("modeles", "Suivi_sensibilisation_360_Tam_Tam_PF_v11.xlsx")
+MODELE = os.path.join("modeles", "Suivi_sensibilisation_360_Tam_Tam_PF_v12.xlsx")
 
 AGES = ["1014", "1519", "2024", "25p"]
 CASES = [f"{sx}{a}" for a in AGES for sx in ("f", "m")]  # ordre des colonnes du classeur : 10-14 F, 10-14 M, 15-19 F…
